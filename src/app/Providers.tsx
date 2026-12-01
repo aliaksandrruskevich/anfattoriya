@@ -40,6 +40,7 @@ interface AppContextType {
   setArticlesList: (articles: Article[]) => Promise<void>;
 
   reviews: Review[];
+  addReview: (review: Omit<Review, 'id'> & { id?: string }) => Promise<Review>;
   setReviewsList: (reviews: Review[]) => Promise<void>;
 
   isSyncing: boolean;
@@ -116,7 +117,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [agentsRes, articlesRes, reviewsRes, propsRes] = await Promise.allSettled([
         fetch('/api/agents'),
         fetch('/api/articles'),
-        fetch('/api/reviews'),
+        fetch('/api/reviews', { cache: 'no-store' }),
         fetch('/api/properties'),
       ]);
 
@@ -532,14 +533,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await Promise.allSettled(promises);
   }, [tasks]);
 
+  const addReview = useCallback(async (input: Omit<Review, 'id'> & { id?: string }): Promise<Review> => {
+    const res = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...input,
+        published: input.published !== false,
+      }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) {
+      throw new Error(data?.error || 'Не удалось сохранить отзыв');
+    }
+    const created: Review = {
+      id: data?.id || input.id || `review-${Date.now()}`,
+      author: data?.author || input.author,
+      role: data?.role || input.role || 'Клиент',
+      rating: Number(data?.rating ?? input.rating) || 5,
+      text: data?.text || input.text,
+      date: data?.date || input.date || new Date().toLocaleDateString('ru-RU'),
+      avatar: data?.avatar ?? input.avatar,
+      published: data?.published !== undefined ? Boolean(data.published) : true,
+    };
+    if (created.published !== false) {
+      setReviews((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+    }
+    return created;
+  }, []);
+
   const setReviewsList = useCallback(async (newReviews: Review[]) => {
-    setReviews(newReviews);
+    setReviews(newReviews.filter((r) => r.published !== false));
     try {
-      await fetch('/api/reviews', {
+      const res = await fetch('/api/reviews', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newReviews),
       });
+      if (!res.ok) {
+        const err = await safeJson(res);
+        console.error('[Providers] setReviewsList HTTP error:', err);
+      }
     } catch (e) {
       console.error('[Providers] setReviewsList failed:', e);
     }
@@ -583,6 +617,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       articles,
       setArticlesList,
       reviews,
+      addReview,
       setReviewsList,
       isSyncing,
       syncWithRealt,
@@ -603,7 +638,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       agents, setAgentsList,
       properties, setPropertiesList,
       articles, setArticlesList,
-      reviews, setReviewsList,
+      reviews, addReview, setReviewsList,
       isSyncing, syncWithRealt, loadCabinetData,
       loggedInAgent, handleSetLoggedInAgent, logout, currency, handleSetCurrency, loadAll,
     ]

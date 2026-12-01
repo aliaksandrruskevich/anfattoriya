@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { getAgentUrl, getAgentFullUrl } from '../lib/routes';
-import { getAgentReviews, addAgentReview, AgentReview } from '../utils/reviewsManager';
+import { getAgentReviews, saveAgentReviews, AgentReview } from '../utils/reviewsManager';
 import { isSamePersonName } from '../lib/agentUtils';
 
 interface AgentProfilePageProps {
@@ -249,23 +249,75 @@ export default function AgentProfilePage({
   const [copiedLink, setCopiedLink] = useState(false);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
-  const [agentReviews, setAgentReviews] = useState<AgentReview[]>([]);
+  const [agentReviews, setAgentReviews] = useState<AgentReview[]>(() => {
+    if (Array.isArray(agent.reviews) && agent.reviews.length > 0) {
+      return agent.reviews.map((r, idx) => ({
+        id: r.id || `srv-${agent.id}-${idx}`,
+        author: r.author,
+        text: r.text,
+        date: r.date || '',
+        rating: r.rating || 5,
+      }));
+    }
+    return [];
+  });
   const [showAddReviewModal, setShowAddReviewModal] = useState(false);
   const [newReviewAuthor, setNewReviewAuthor] = useState('');
   const [newReviewRole, setNewReviewRole] = useState('');
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewText, setNewReviewText] = useState('');
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewSubmitError, setReviewSubmitError] = useState<string | null>(null);
   const [ratingHover, setRatingHover] = useState(0);
 
   useEffect(() => {
-    setAgentReviews(getAgentReviews(agent.id, agent.name));
-  }, [agent.id, agent.name]);
+    let cancelled = false;
+    const initialFromProps =
+      Array.isArray(agent.reviews) && agent.reviews.length > 0
+        ? agent.reviews.map((r, idx) => ({
+            id: r.id || `srv-${agent.id}-${idx}`,
+            author: r.author,
+            text: r.text,
+            date: r.date || '',
+            rating: r.rating || 5,
+          }))
+        : null;
+
+    if (initialFromProps) {
+      setAgentReviews(initialFromProps);
+      saveAgentReviews(agent.id, initialFromProps, agent.name);
+    } else {
+      setAgentReviews(getAgentReviews(agent.id, agent.name));
+    }
+
+    fetch(`/api/agents/${encodeURIComponent(agent.id)}/reviews`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return await res.json();
+      })
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.reviews)) return;
+        if (data.reviews.length > 0) {
+          setAgentReviews(data.reviews);
+          saveAgentReviews(agent.id, data.reviews, agent.name);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [agent.id, agent.name, agent.reviews]);
 
   useEffect(() => {
     const handleSync = (e: any) => {
       if (e.detail?.agentId === agent.id || (agent.name && e.detail?.agentName === agent.name)) {
-        setAgentReviews(getAgentReviews(agent.id, agent.name));
+        if (Array.isArray(e.detail?.reviews)) {
+          setAgentReviews(e.detail.reviews);
+        } else {
+          setAgentReviews(getAgentReviews(agent.id, agent.name));
+        }
       }
     };
     window.addEventListener('fp_reviews_updated', handleSync);
@@ -386,33 +438,51 @@ export default function AgentProfilePage({
     }, 4000);
   };
 
-  const handleAddReviewSubmit = (e: React.FormEvent) => {
+  const handleAddReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReviewAuthor.trim() || !newReviewText.trim()) return;
+    if (!newReviewAuthor.trim() || !newReviewText.trim() || isSubmittingReview) return;
     const authorLine = newReviewRole.trim()
       ? `${newReviewAuthor.trim()} (${newReviewRole.trim()})`
       : newReviewAuthor.trim();
 
-    const updated = addAgentReview(
-      agent.id,
-      {
-        author: authorLine,
-        text: newReviewText.trim(),
-        rating: newReviewRating,
-        date: new Date().toLocaleDateString('ru-RU'),
-      },
-      agent.name
-    );
-    setAgentReviews(updated);
-    setReviewSubmitted(true);
-    setTimeout(() => {
-      setReviewSubmitted(false);
-      setShowAddReviewModal(false);
-      setNewReviewAuthor('');
-      setNewReviewRole('');
-      setNewReviewRating(5);
-      setNewReviewText('');
-    }, 2000);
+    setReviewSubmitError(null);
+    setIsSubmittingReview(true);
+    try {
+      const res = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: authorLine,
+          text: newReviewText.trim(),
+          rating: newReviewRating,
+          date: new Date().toLocaleDateString('ru-RU'),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || 'Не удалось сохранить отзыв');
+      }
+
+      const updated: AgentReview[] = Array.isArray(data?.reviews)
+        ? data.reviews
+        : [data?.review].filter(Boolean);
+      setAgentReviews(updated);
+      saveAgentReviews(agent.id, updated, agent.name);
+
+      setReviewSubmitted(true);
+      setTimeout(() => {
+        setReviewSubmitted(false);
+        setShowAddReviewModal(false);
+        setNewReviewAuthor('');
+        setNewReviewRole('');
+        setNewReviewRating(5);
+        setNewReviewText('');
+      }, 2000);
+    } catch (err: any) {
+      setReviewSubmitError(err?.message || 'Ошибка при сохранении отзыва');
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   const handleOpenProperty = (p: Property) => {
@@ -1082,6 +1152,12 @@ export default function AgentProfilePage({
                     />
                   </div>
 
+                  {reviewSubmitError && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                      {reviewSubmitError}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-end gap-3 pt-2">
                     <button
                       type="button"
@@ -1092,9 +1168,10 @@ export default function AgentProfilePage({
                     </button>
                     <button
                       type="submit"
-                      className="px-8 py-3.5 bg-neutral-950 hover:bg-purple-700 text-white text-[11px] uppercase tracking-[0.2em] font-bold transition-colors"
+                      disabled={isSubmittingReview}
+                      className="px-8 py-3.5 bg-neutral-950 hover:bg-purple-700 disabled:opacity-60 text-white text-[11px] uppercase tracking-[0.2em] font-bold transition-colors"
                     >
-                      Опубликовать отзыв
+                      {isSubmittingReview ? 'Сохранение...' : 'Опубликовать отзыв'}
                     </button>
                   </div>
                 </form>

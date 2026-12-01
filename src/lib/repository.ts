@@ -159,25 +159,83 @@ export async function getArticleBySlug(slug: string): Promise<Article | null> {
 
 // ==================== REVIEWS ====================
 
+let reviewsTableEnsured = false;
+
+export async function ensureReviewsTableIfNeeded(): Promise<void> {
+  if (isDbMockMode() || reviewsTableEnsured) return;
+  try {
+    const { db } = await import('./db');
+    await db.execute(
+      `CREATE TABLE IF NOT EXISTS reviews (
+        id VARCHAR(128) NOT NULL PRIMARY KEY,
+        author VARCHAR(255) NOT NULL,
+        role VARCHAR(255) NOT NULL DEFAULT '',
+        rating INT NOT NULL DEFAULT 5,
+        text TEXT NOT NULL,
+        date VARCHAR(64) NOT NULL,
+        avatar VARCHAR(512) NULL,
+        published TINYINT(1) NOT NULL DEFAULT 1,
+        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    );
+    reviewsTableEnsured = true;
+  } catch (err) {
+    console.warn('[ensureReviewsTableIfNeeded] failed:', err);
+  }
+}
+
+function rowToReview(r: any): Review {
+  return {
+    id: String(r.id),
+    author: decodeHtmlEntities(r.author) || String(r.author || ''),
+    role: decodeHtmlEntities(r.role) || String(r.role || ''),
+    rating: Number(r.rating) || 5,
+    text: decodeHtmlEntities(r.text) || String(r.text || ''),
+    date: String(r.date || ''),
+    avatar: r.avatar ?? undefined,
+    published: r.published !== undefined ? Boolean(r.published) : true,
+  };
+}
+
 export async function getReviews(): Promise<Review[]> {
   if (isDbMockMode()) {
     return getMockStore().reviews
       .filter((r) => r.published !== false)
-      .map(({ published: _p, ...rest }) => rest);
+      .map((r) => ({ ...r, published: true }));
   }
 
-  const rows = await query(
-    `SELECT * FROM reviews WHERE published = 1 ORDER BY createdAt DESC`
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    author: r.author,
-    role: r.role,
-    rating: r.rating,
-    text: decodeHtmlEntities(r.text) || r.text,
-    date: r.date,
-    avatar: r.avatar ?? undefined,
-  }));
+  await ensureReviewsTableIfNeeded();
+
+  try {
+    const { db } = await import('./db');
+    const [rows] = await db.query(
+      `SELECT * FROM reviews WHERE published = 1 ORDER BY createdAt DESC`
+    );
+    return (rows as any[]).map(rowToReview);
+  } catch {
+    const rows = await query(`SELECT * FROM reviews WHERE published = 1`);
+    return rows.map(rowToReview).reverse();
+  }
+}
+
+export async function getAllReviews(): Promise<Review[]> {
+  if (isDbMockMode()) {
+    return getMockStore().reviews.map((r) => ({
+      ...r,
+      published: r.published !== false,
+    }));
+  }
+
+  await ensureReviewsTableIfNeeded();
+
+  try {
+    const { db } = await import('./db');
+    const [rows] = await db.query(`SELECT * FROM reviews ORDER BY createdAt DESC`);
+    return (rows as any[]).map(rowToReview);
+  } catch {
+    const rows = await query(`SELECT * FROM reviews`);
+    return rows.map(rowToReview).reverse();
+  }
 }
 
 // ==================== PROPERTIES ====================

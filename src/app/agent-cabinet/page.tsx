@@ -7,14 +7,14 @@ import { useRouter } from 'next/navigation';
 
 export default function Page() {
   const {
-    agents, properties, articles, addLead,
+    agents, properties, articles, reviews, addLead,
     loggedInAgent, setLoggedInAgent, logout, isSyncing,
     leads, saveLeadsToStore, handleClearLeads,
     buyers, setBuyersList,
     sellers, setSellersList,
     tasks, setTasksList,
-    setAgentsList, setPropertiesList, setArticlesList,
-    syncWithRealt, loadCabinetData,
+    setAgentsList, setPropertiesList, setArticlesList, setReviewsList,
+    syncWithRealt, loadCabinetData, reload,
   } = useApp();
   const router = useRouter();
   const nav = (path: string) => router.push(path.startsWith('/') ? path : `/${path}`);
@@ -40,6 +40,9 @@ export default function Page() {
       setTasksList={setTasksList}
       articlesList={articles}
       setArticlesList={setArticlesList}
+      reviewsList={reviews}
+      setReviewsList={setReviewsList}
+      reloadPublicData={reload}
       syncWithRealt={syncWithRealt}
       isSyncingRealt={isSyncing}
       navigateTo={nav}

@@ -149,6 +149,7 @@ export interface Review {
   text: string;
   date: string;
   avatar?: string;
+  published?: boolean;
 }
 
 export interface Article {

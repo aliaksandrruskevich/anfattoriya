@@ -6,7 +6,7 @@ import { useApp } from '@/app/Providers';
 import { useRouter } from 'next/navigation';
 
 export default function Page() {
-  const { reviews, addLead } = useApp();
+  const { reviews, addReview, addLead } = useApp();
   const router = useRouter();
   const nav = (path: string) => router.push(path.startsWith('/') ? path : `/${path}`);
 
@@ -16,7 +16,7 @@ export default function Page() {
       navigateTo={nav} 
       handleAddLead={addLead} 
       clientsReviews={reviews} 
-      onAddReview={() => {}} 
+      onAddReview={addReview} 
     />
   );
 }

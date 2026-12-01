@@ -4,6 +4,8 @@ import { resolveAgentFromSlug } from '@/lib/routes';
 import { isRealtorAgent, isSamePersonName } from '@/lib/agentUtils';
 import AgentProfilePageWrapper from './AgentProfilePageWrapper';
 
+export const dynamic = 'force-dynamic';
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }

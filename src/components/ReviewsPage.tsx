@@ -12,7 +12,7 @@ interface ReviewsPageProps {
   navigateTo: (pageId: PageId) => void;
   handleAddLead: (name: string, phone: string, extra: string, source: string) => void;
   clientsReviews: Review[];
-  onAddReview: (review: Review) => void;
+  onAddReview: (review: Review) => Promise<unknown> | void;
 }
 
 const displayFont = "'Cormorant Garamond', 'Georgia', serif";
@@ -28,26 +28,40 @@ export default function ReviewsPage({
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewText, setNewReviewText] = useState('');
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReviewAuthor || !newReviewText) return;
-    onAddReview({
-      id: `review-${Date.now()}`,
-      author: newReviewAuthor,
-      role: newReviewRole || 'Клиент',
-      rating: newReviewRating,
-      text: newReviewText,
-      date: new Date().toLocaleDateString('ru-RU'),
-    });
-    setReviewSubmitted(true);
-    setTimeout(() => {
-      setReviewSubmitted(false);
+    const author = newReviewAuthor.trim();
+    const text = newReviewText.trim();
+    if (!author || !text || isSubmitting) return;
+
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      await onAddReview({
+        id: `review-${Date.now()}`,
+        author,
+        role: newReviewRole.trim() || 'Клиент',
+        rating: newReviewRating,
+        text,
+        date: new Date().toLocaleDateString('ru-RU'),
+        published: true,
+      });
+      setReviewSubmitted(true);
       setNewReviewAuthor('');
       setNewReviewRole('');
       setNewReviewRating(5);
       setNewReviewText('');
-    }, 4000);
+      setTimeout(() => {
+        setReviewSubmitted(false);
+      }, 4000);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Не удалось сохранить отзыв. Попробуйте ещё раз.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const scrollToForm = () => {
@@ -369,11 +383,18 @@ export default function ReviewsPage({
                     />
                   </div>
 
+                  {submitError && (
+                    <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                      {submitError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+                    disabled={isSubmitting}
+                    className="w-full py-3.5 px-4 bg-stone-900 hover:bg-stone-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <span>Опубликовать отзыв</span>
+                    <span>{isSubmitting ? 'Сохранение...' : 'Опубликовать отзыв'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </form>

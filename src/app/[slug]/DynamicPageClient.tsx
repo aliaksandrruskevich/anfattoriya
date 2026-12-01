@@ -62,7 +62,8 @@ export default function DynamicPage({ initialArticle }: { initialArticle?: any }
   const router = useRouter();
   const {
     agents, properties, articles, addLead, favorites, toggleFavorite,
-    reviews, loggedInAgent, setLoggedInAgent, isSyncing,
+    reviews, addReview, setReviewsList, reload,
+    loggedInAgent, setLoggedInAgent, isSyncing,
     leads, saveLeadsToStore, handleClearLeads,
     buyers, setBuyersList,
     setAgentsList, setPropertiesList, setArticlesList,
@@ -184,7 +185,7 @@ export default function DynamicPage({ initialArticle }: { initialArticle?: any }
     'prodazha-pomescheniya': <ProdazhaPomescheniyaPage activePage={pageId} navigateTo={nav} handleAddLead={addLead} />,
     'ocenka-kvartiry': <OcenkaPage activePage={pageId} navigateTo={nav} handleAddLead={addLead} />,
     'all-evaluation-services': <OcenkaPage activePage={pageId} navigateTo={nav} handleAddLead={addLead} />,
-    'otzyvy-klientov': <ReviewsPage activePage={pageId} navigateTo={nav} handleAddLead={addLead} clientsReviews={reviews} onAddReview={() => {}} />,
+    'otzyvy-klientov': <ReviewsPage activePage={pageId} navigateTo={nav} handleAddLead={addLead} clientsReviews={reviews} onAddReview={addReview} />,
     'novosti-nedvizhimosti': <NewsPageDetailed activePage={pageId} navigateTo={nav} handleAddLead={addLead} articlesList={articles} selectedArticle={null} onSelectArticle={(art) => router.push(art ? `/${art.slug || art.id}` : '/novosti-nedvizhimosti')} />,
     'agent-cabinet': (
       <AgentCabinetPage
@@ -202,6 +203,9 @@ export default function DynamicPage({ initialArticle }: { initialArticle?: any }
         setBuyersList={setBuyersList}
         articlesList={articles}
         setArticlesList={setArticlesList}
+        reviewsList={reviews}
+        setReviewsList={setReviewsList}
+        reloadPublicData={reload}
         syncWithRealt={syncWithRealt}
         isSyncingRealt={isSyncing}
         navigateTo={nav}
