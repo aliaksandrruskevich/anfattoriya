@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Star, Users, ShieldCheck, Camera, TrendingUp, CheckCircle,
   Award, BarChart3, Zap, Quote, Calculator,
@@ -78,12 +79,16 @@ export default function ArendodatelyuPage({ activePage, navigateTo, handleAddLea
   const [selectedType, setSelectedType] = useState<'office' | 'retail' | 'warehouse'>('office');
   useFonts();
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
+    const form = e.currentTarget;
     const name = (form.querySelector('[name="name"]') as HTMLInputElement)?.value || '';
     const phone = (form.querySelector('[name="phone"]') as HTMLInputElement)?.value || '';
-    if (phone) { handleAddLead(name, phone, `Арендодатель коммерческой: ${selectedType}`, 'Страница Арендодателю коммерческой'); form.reset(); }
+    if (phone) {
+      handleAddLead(name, phone, `Арендодатель коммерческой: ${selectedType}`, 'Страница Арендодателю коммерческой');
+      form.reset();
+      scrollToTopAfterSubmit(form);
+    }
   };
 
   const commercialTypes = [

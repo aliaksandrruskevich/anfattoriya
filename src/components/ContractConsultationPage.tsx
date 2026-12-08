@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import { 
   FileText, AlertTriangle, CheckCircle2, Shield, ArrowRight, 
   FileCheck, Scale, Lock, Check, Phone, ShieldCheck, Award 
@@ -141,6 +142,7 @@ export default function ContractConsultationPage({ activePage, navigateTo, handl
                     if (phone) {
                       handleAddLead(name, phone, `Услуга: ${service}`, 'Анализ договора: Главная форма');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }} className="space-y-4">
                     <div>

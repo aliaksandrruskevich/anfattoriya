@@ -1,6 +1,8 @@
 "use client";
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   MapPin, Phone, Mail, Clock, Building2, FileText, Shield,
   ArrowRight, Send, MessageCircle, CreditCard, Award,
@@ -29,10 +31,15 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
 
       {/* HERO BANNER */}
       <section className="relative overflow-hidden bg-neutral-950 text-white min-h-[520px] lg:min-h-[620px] flex items-end">
-        <img
+        <Image
           src={HERO_PHOTO}
           alt="Контакты АН «Фаттория»"
-          className="absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.04]"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center filter brightness-[0.78] contrast-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
 
@@ -362,6 +369,7 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
                     handleAddLead(name, phone, comment ? `Обратная связь: ${comment}` : 'Обратная связь (контакты)', 'kontakty');
                     form.reset();
                     setFormSent(true);
+                    scrollToTopAfterSubmit(form);
                     setTimeout(() => setFormSent(false), 6000);
                   }
                 }}
@@ -376,7 +384,7 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
                       name="name"
                       type="text"
                       placeholder="Александр"
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-purple-500"
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-purple-500"
                     />
                   </div>
                   <div>
@@ -388,7 +396,7 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
                       type="tel"
                       required
                       placeholder="+375 (29) 000-00-00"
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-purple-500"
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-purple-500"
                     />
                   </div>
                 </div>
@@ -401,7 +409,7 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
                     name="comment"
                     placeholder="Опишите ваш вопрос или задачу..."
                     rows={4}
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-purple-500 resize-none"
+                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-purple-500 resize-none"
                   />
                 </div>
 
@@ -436,6 +444,8 @@ export default function ContactsPage({ activePage, navigateTo, handleAddLead }: 
               <div className="rounded-3xl overflow-hidden border border-stone-200 shadow-sm">
                 <iframe
                   src="https://yandex.ru/map-widget/v1/?z=12&ol=biz&oid=14167994740"
+                  title="Карта офиса агентства"
+                  loading="lazy"
                   width="100%"
                   height="400"
                   frameBorder="0"

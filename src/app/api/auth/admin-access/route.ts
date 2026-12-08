@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { isDbMockMode } from '@/lib/db';
 import { getMockStore } from '@/lib/mockStore';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 function safeTimingEqual(aStr: string, bStr: string): boolean {
   const a = Buffer.from(aStr, 'utf8');
@@ -13,6 +14,15 @@ function safeTimingEqual(aStr: string, bStr: string): boolean {
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`admin-access:${ip}`, 6, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Слишком много попыток. Повторите через ${rl.retryAfterSec} сек.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const password = String(body?.password || '').trim();
     if (!password) {

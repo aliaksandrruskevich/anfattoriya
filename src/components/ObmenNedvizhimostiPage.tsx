@@ -8,6 +8,7 @@ import {
   ArrowRight, Share2, Bookmark, Phone, Sparkles, CheckCircle, Calendar,
 } from 'lucide-react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface Props {
   activePage: PageId;
@@ -74,8 +75,9 @@ export default function ObmenNedvizhimostiPage({ activePage, navigateTo, handleA
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Клиент по обмену',
@@ -84,6 +86,7 @@ export default function ObmenNedvizhimostiPage({ activePage, navigateTo, handleA
       'obmen-nedvizhimosti'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');

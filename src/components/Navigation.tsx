@@ -193,13 +193,13 @@ export default function Navigation({
                     <Link href="/prodazha-pomescheniya" className="block w-full text-left px-4 py-2.5 hover:bg-white/10 text-sm hover:text-purple-400 text-stone-300">Продать помещение</Link>
                     <Link href="/prodazha-doma-dachi" className="block w-full text-left px-4 py-2.5 hover:bg-white/10 text-sm hover:text-purple-400 text-stone-300">Продать дом, дачу</Link>
                     <Link href="/prodazha-komnaty-doli" className="block w-full text-left px-4 py-2.5 hover:bg-white/10 text-sm hover:text-purple-400 text-stone-300">Продать комнату, долю</Link>
-                    <Link href="/10-dnej-probnogo-perioda" className="block w-full text-left px-4 py-2.5 hover:bg-white/10 text-sm hover:text-purple-400 text-stone-300">10 дней тест-драйва</Link>
+                    <Link href="/15-dnej-probnogo-perioda" className="block w-full text-left px-4 py-2.5 hover:bg-white/10 text-sm hover:text-purple-400 text-stone-300">15 дней тест-драйва</Link>
                   </div>
                 )}
               </div>
 
               <Link href="/obmen-nedvizhimosti" className={`hover:text-purple-400 cursor-pointer whitespace-nowrap ${isActive('/obmen-nedvizhimosti') ? 'text-purple-400 font-bold' : ''}`}>Обмен</Link>
-              <Link href="/10-dnej-probnogo-perioda" className={`hover:text-purple-400 cursor-pointer whitespace-nowrap ${isActive('/10-dnej-probnogo-perioda') ? 'text-purple-400' : ''}`}>Тест-драйв</Link>
+              <Link href="/15-dnej-probnogo-perioda" className={`hover:text-purple-400 cursor-pointer whitespace-nowrap ${isActive('/15-dnej-probnogo-perioda') || isActive('/10-dnej-probnogo-perioda') ? 'text-purple-400' : ''}`}>Тест-драйв</Link>
               <Link href="/#catalog-root" className="hover:text-purple-400 cursor-pointer whitespace-nowrap">Топ предложений</Link>
 
               <a href={`tel:${PHONE.replace(/\s/g, '')}`} className="text-purple-400 hover:text-purple-300 font-bold text-sm tracking-wide whitespace-nowrap">{PHONE}</a>
@@ -283,9 +283,9 @@ export default function Navigation({
             </div>
 
             <div className="space-y-2 pt-2 border-t border-white/10">
-              <Link href="/10-dnej-probnogo-perioda" className="w-full text-left px-4 py-2.5 text-xs font-bold bg-purple-500/15 text-purple-300 rounded-xl flex items-center justify-between border border-purple-500/20">
-                <span>🚀 Тест-драйв услуг (10 дней)</span>
-                <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-purple-500 text-neutral-950 rounded">Бесплатно</span>
+              <Link href="/15-dnej-probnogo-perioda" className="w-full text-left px-4 py-2.5 text-xs font-bold bg-purple-500/15 text-purple-300 rounded-xl flex items-center justify-between border border-purple-500/20">
+                <span>🔥 Тест-драйв услуг (15 дней)</span>
+                <span className="text-[10px] uppercase font-black px-1.5 py-0.5 bg-purple-500 text-neutral-950 rounded">15 дней</span>
               </Link>
               <Link href="/agent-cabinet" className="w-full text-left px-4 py-2.5 text-xs font-bold bg-stone-900 text-purple-400 rounded-xl flex items-center gap-2 border border-stone-800">
                 <UserCheck className="w-4 h-4 text-purple-400" />

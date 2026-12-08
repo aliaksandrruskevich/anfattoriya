@@ -12,6 +12,7 @@ import { isRealtorAgent } from '@/lib/agentUtils';
 import { getAgentUrl } from '@/lib/routes';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import ActiveSalePropertiesSection from './ActiveSalePropertiesSection';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ProdazhaKomnatyPageProps {
   activePage?: PageId;
@@ -84,8 +85,9 @@ export default function ProdazhaKomnatyPage({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Продавец доли/комнаты',
@@ -94,6 +96,7 @@ export default function ProdazhaKomnatyPage({
       'prodazha-komnaty-doli'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');

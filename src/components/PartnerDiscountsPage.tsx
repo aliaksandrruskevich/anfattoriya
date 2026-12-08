@@ -8,6 +8,7 @@ import {
   CheckCircle2, ArrowRight, PhoneCall, Sparkles, Building2
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface PartnerDiscountsPageProps {
   activePage: PageId;
@@ -21,8 +22,9 @@ export default function PartnerDiscountsPage({ activePage, navigateTo, handleAdd
   const [selectedPartner, setSelectedPartner] = useState('Все партнеры (пакет новосела)');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!phone.trim()) return;
     handleAddLead(
       name.trim() || 'Клиент партнерской программы',
@@ -31,6 +33,7 @@ export default function PartnerDiscountsPage({ activePage, navigateTo, handleAdd
       'Скидки от партнеров'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(form);
   };
 
   const PARTNERS = [
@@ -48,7 +51,7 @@ export default function PartnerDiscountsPage({ activePage, navigateTo, handleAdd
       discount: 'до 12%',
       brand: 'Проверенные строительные бригады',
       description: 'Комплексный ремонт под ключ с официальным договором, гарантией 3 года и фиксированной сметой.',
-      benefit: 'Бесплатный дизайн-проект планировки при заказе'
+      benefit: 'Дизайн-проект планировки в подарок при заказе'
     },
     {
       category: 'Стройматериалы',
@@ -64,7 +67,7 @@ export default function PartnerDiscountsPage({ activePage, navigateTo, handleAdd
       discount: '20%',
       brand: 'Службы профессионального мувинга',
       description: 'Бережная упаковка мебели, разборка/сборка, аккуратные грузчики и чистые мебельные фургоны.',
-      benefit: 'Бесплатные коробки и упаковочный материал'
+      benefit: 'Коробки и упаковочный материал при заказе переезда'
     },
     {
       category: 'Банки и страхование',

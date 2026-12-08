@@ -213,11 +213,17 @@ export const PAGE_ROUTES: Record<PageId, RouteInfo> = {
     title: 'Все услуги по оценке недвижимости | АН Фаттория',
     description: 'Экспертная оценка рыночной стоимости жилья, загородных домов и коммерческих площадей.'
   },
+  '15-dnej-probnogo-perioda': {
+    pageId: '15-dnej-probnogo-perioda',
+    canonicalPath: '/15-dnej-probnogo-perioda',
+    title: '15 дней тест-драйва услуг риэлтера | АН Фаттория',
+    description: 'Оцените качество работы агентства за 15 дней тест-драйва без обязательств.'
+  },
   '10-dnej-probnogo-perioda': {
-    pageId: '10-dnej-probnogo-perioda',
-    canonicalPath: '/10-dnej-probnogo-perioda',
-    title: '10 дней бесплатного тест-драйва услуг риэлтера | АН Фаттория',
-    description: 'Оцените качество работы агентства без предоплаты и обязательств.'
+    pageId: '15-dnej-probnogo-perioda',
+    canonicalPath: '/15-dnej-probnogo-perioda',
+    title: '15 дней тест-драйва услуг риэлтера | АН Фаттория',
+    description: 'Оцените качество работы агентства за 15 дней тест-драйва без обязательств.'
   },
   'effektivnye-instrumenty': {
     pageId: 'effektivnye-instrumenty',
@@ -258,8 +264,8 @@ export const PAGE_ROUTES: Record<PageId, RouteInfo> = {
   'besplatnyj-vyezd-agenta': {
     pageId: 'besplatnyj-vyezd-agenta',
     canonicalPath: '/besplatnyj-vyezd-agenta',
-    title: 'Бесплатный выезд риэлтера на объект в Минске | АН Фаттория',
-    description: 'Осмотр объекта, профессиональная оценка и консультация риэлтера с выездом на дом.'
+    title: 'Выезд риэлтера на объект и оценка недвижимости в Минске | АН Фаттория',
+    description: 'Осмотр объекта, бесплатная оценка и консультация риэлтера с выездом на дом.'
   },
   'privacy-policy': {
     pageId: 'privacy-policy',
@@ -352,7 +358,8 @@ export const PATH_ALIASES: Record<string, PageId> = {
   '/korporativnaya-arenda': 'korporativnaya-arenda',
   '/all-sale-services': 'all-sale-services',
   '/all-evaluation-services': 'all-evaluation-services',
-  '/10-dnej-probnogo-perioda': '10-dnej-probnogo-perioda',
+  '/15-dnej-probnogo-perioda': '15-dnej-probnogo-perioda',
+  '/10-dnej-probnogo-perioda': '15-dnej-probnogo-perioda',
   '/effektivnye-instrumenty': 'effektivnye-instrumenty',
   '/kontrol-kachestva': 'kontrol-kachestva',
   '/poleznaya-informaciya': 'poleznaya-informaciya',

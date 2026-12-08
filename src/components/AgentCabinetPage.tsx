@@ -21,7 +21,17 @@ import LeadTaskList from './LeadTaskList';
 import BuyersCRMWorkspace from './BuyersCRMWorkspace';
 import SellerKanbanPipeline from './SellerKanbanPipeline';
 import { isRealtorAgent, isSamePersonName } from '../lib/agentUtils';
+import { isSafeHref } from '../lib/sanitize';
+import { notifySuccess, notifyError, notifyInfo } from '../lib/toast';
+import {
+  PIPELINE_COLUMNS,
+  type CanonicalLeadStage,
+  columnToStatusAndStage,
+  getStageTitle,
+  normalizeLeadColumn,
+} from '../lib/leadPipeline';
 import LeadKanbanBoard from './LeadKanbanBoard';
+import ClientDrawer, { type DrawerFocusSection } from './ClientDrawer';
 const CRMAnalyticsDashboard = dynamic(() => import('./CRMAnalyticsDashboard'), {
   ssr: false,
   loading: () => <div className="p-8 text-center">Загрузка аналитики...</div>
@@ -408,8 +418,12 @@ export default function AgentCabinetPage({
   // New Lead states
   const [newLeadName, setNewLeadName] = useState('');
   const [newLeadPhone, setNewLeadPhone] = useState('');
-  const [newLeadType, setNewLeadType] = useState('Продажа жилья (10 дней тест-драйв)');
+  const [newLeadType, setNewLeadType] = useState('Продажа жилья (15 дней тест-драйв)');
   const [newLeadSource, setNewLeadSource] = useState('Ручной ввод сотрудником');
+
+  // Slide-over Client Drawer states
+  const [drawerLeadId, setDrawerLeadId] = useState<string | null>(null);
+  const [drawerSection, setDrawerSection] = useState<DrawerFocusSection>('overview');
 
   // Edit Lead states
   const [editedLeadId, setEditedLeadId] = useState<string | null>(null);
@@ -437,7 +451,6 @@ export default function AgentCabinetPage({
   const [showRealtImporter, setShowRealtImporter] = useState<boolean>(false);
   const [sellerToPublishModal, setSellerToPublishModal] = useState<ColdSeller | null>(null);
   const [assignmentNotification, setAssignmentNotification] = useState<string | null>(null);
-  const [crmToast, setCrmToast] = useState<{ message: string; variant: 'success' | 'info' | 'error' } | null>(null);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState<boolean>(false);
   const [editingPropertyModal, setEditingPropertyModal] = useState<{
     mode: 'create' | 'edit';
@@ -458,10 +471,53 @@ export default function AgentCabinetPage({
   } | null>(null);
 
   const showCrmToast = (message: string, variant: 'success' | 'info' | 'error' = 'info') => {
-    setCrmToast({ message, variant });
-    setTimeout(() => {
-      setCrmToast((prev) => (prev?.message === message ? null : prev));
-    }, 3800);
+    if (variant === 'success') notifySuccess(message);
+    else if (variant === 'error') notifyError(message);
+    else notifyInfo(message);
+  };
+
+  const drawerLead = React.useMemo(
+    () => (drawerLeadId ? leads.find((l) => l.id === drawerLeadId) || null : null),
+    [leads, drawerLeadId]
+  );
+
+  const openLeadDrawer = (leadId: string, section: DrawerFocusSection = 'overview') => {
+    setDrawerSection(section);
+    setDrawerLeadId(leadId);
+  };
+
+  const handleCreateTaskFromDrawer = (newTask: CRMTask) => {
+    saveTasks([newTask, ...tasksList]);
+  };
+
+  const handleToggleTaskFromDrawer = (taskId: string) => {
+    const updated = tasksList.map((t) =>
+      t.id === taskId ? { ...t, status: (t.status === 'completed' ? 'pending' : 'completed') as 'pending' | 'completed' } : t
+    );
+    saveTasks(updated);
+  };
+
+  const handleCreateDealFromLead = (lead: Lead) => {
+    const { stage, status } = columnToStatusAndStage('contract');
+    const historyItem = {
+      id: `hist-${Date.now()}`,
+      date: new Date().toLocaleString('ru-RU'),
+      text: 'Создана сделка — клиент переведён на этап «Договор»',
+      author: loggedInAgent?.name || 'CRM',
+    };
+    const updated = leads.map((l) =>
+      l.id === lead.id
+        ? {
+            ...l,
+            stage,
+            status,
+            lastContactedAt: new Date().toISOString(),
+            history: [historyItem, ...(l.history || [])],
+          }
+        : l
+    );
+    saveLeadsToStore(updated);
+    showCrmToast(`Сделка по клиенту «${lead.name}» переведена на этап «Договор»`, 'success');
   };
 
   const [institutionalRequests, setInstitutionalRequests] = useState<InstitutionalRequest[]>([]);
@@ -2573,7 +2629,7 @@ const handleSaveEditEmployee = async () => {
                       </div>
                       <div className="mt-4">
                         <span className="text-2xl font-black text-indigo-600 font-mono">
-                          {leads.filter(l => !l.status || l.status === 'new' || l.status === 'in_progress' || l.status === 'negotiation').length}
+                          {leads.filter(l => ['new', 'contacted', 'showing', 'contract'].includes(normalizeLeadColumn(l))).length}
                         </span>
                         <span className="text-[10px] text-stone-500 block mt-0.5">требуют внимания</span>
                       </div>
@@ -2586,10 +2642,10 @@ const handleSaveEditEmployee = async () => {
                       </div>
                       <div className="mt-4">
                         <span className="text-2xl font-black text-emerald-600 font-mono">
-                          {leads.filter(l => l.status === 'deal').length}
+                          {leads.filter(l => normalizeLeadColumn(l) === 'closed').length}
                         </span>
                         <span className="text-[10px] text-emerald-600 font-semibold block mt-0.5">
-                          Конверсия: {Math.round((leads.filter(l => l.status === 'deal').length / (leads.length || 1)) * 100)}%
+                          Конверсия: {Math.round((leads.filter(l => normalizeLeadColumn(l) === 'closed').length / (leads.length || 1)) * 100)}%
                         </span>
                       </div>
                     </div>
@@ -2601,7 +2657,7 @@ const handleSaveEditEmployee = async () => {
                       </div>
                       <div className="mt-4">
                         <span className="text-2xl font-black text-rose-600 font-mono">
-                          {leads.filter(l => l.status === 'declined').length}
+                          {leads.filter(l => normalizeLeadColumn(l) === 'rejected').length}
                         </span>
                         <span className="text-[10px] text-stone-500 block mt-0.5">закрытые отказы</span>
                       </div>
@@ -2651,20 +2707,17 @@ const handleSaveEditEmployee = async () => {
                       <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 w-full lg:w-auto">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mr-1 flex items-center gap-1">
-                            <Filter className="w-3 h-3" /> Статус:
+                            <Filter className="w-3 h-3" /> Этап:
                           </span>
                           {[
                             { id: 'all', label: 'Все' },
-                            { id: 'new', label: 'Новые' },
-                            { id: 'in_progress', label: 'В работе' },
-                            { id: 'negotiation', label: 'Переговоры' },
-                            { id: 'deal', label: 'Сделка 🎉' },
-                            { id: 'declined', label: 'Отказ' }
+                            ...PIPELINE_COLUMNS.map(c => ({ id: c.id, label: c.title })),
+                            { id: 'rejected', label: 'Отказ' }
                           ].map(f => (
                             <button
                               key={f.id}
                               onClick={() => setLeadsStatusFilter(f.id)}
-                              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                                 leadsStatusFilter === f.id
                                   ? 'bg-neutral-900 text-white shadow-sm'
                                   : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
@@ -2812,10 +2865,11 @@ const handleSaveEditEmployee = async () => {
                                 id: `lead-${Date.now()}`,
                                 name: newLeadName || 'Новый клиент',
                                 phone: newLeadPhone,
-                                typeOrPrice: newLeadType || 'Продажа жилья (10 дней тест-драйв)',
+                                typeOrPrice: newLeadType || 'Продажа жилья (15 дней тест-драйв)',
                                 formName: newLeadSource,
                                 date: new Date().toLocaleString('ru-RU'),
                                 status: 'new',
+                                stage: 'new',
                                 notes: '',
                                 priority: 'regular',
                                 history: []
@@ -2824,7 +2878,7 @@ const handleSaveEditEmployee = async () => {
                               saveLeadsToStore(updated);
                               setNewLeadName('');
                               setNewLeadPhone('');
-                              setNewLeadType('Продажа жилья (10 дней тест-драйв)');
+                              setNewLeadType('Продажа жилья (15 дней тест-драйв)');
                               showCrmToast('Заявка успешно внесена в базу CRM', 'success');
                             }}
                             className="px-5 py-2 bg-neutral-900 hover:bg-purple-500 hover:text-black font-extrabold text-xs text-white uppercase tracking-wider rounded-lg transition-all cursor-pointer"
@@ -2856,9 +2910,11 @@ const handleSaveEditEmployee = async () => {
                         // CRM Database isolation check
                         if (!isRecordInAgentDb(lead)) return false;
 
-                        // status check
-                        const s = lead.status || 'new';
-                        if (leadsStatusFilter !== 'all' && s !== leadsStatusFilter) return false;
+                        // status / stage check
+                        const col = normalizeLeadColumn(lead);
+                        if (leadsStatusFilter !== 'all' && col !== leadsStatusFilter && (lead.status || 'new') !== leadsStatusFilter) {
+                          return false;
+                        }
 
                         // text search check
                         if (leadsSearch.trim()) {
@@ -2881,202 +2937,29 @@ const handleSaveEditEmployee = async () => {
                         );
                       }
 
-                      // KANBAN VIEW IMPLEMENTATION
+                      // DRAG-AND-DROP KANBAN VIEW (AmoCRM / Bitrix24 Style)
                       if (leadsViewMode === 'kanban') {
-                        const stages = [
-                          { id: 'new', label: 'Новые', color: 'border-purple-300 bg-purple-50/40 text-purple-900' },
-                          { id: 'in_progress', label: 'В работе', color: 'border-indigo-300 bg-indigo-50/40 text-indigo-900' },
-                          { id: 'negotiation', label: 'Переговоры', color: 'border-purple-300 bg-purple-50/40 text-purple-900' },
-                          { id: 'deal', label: 'Сделка 🎉', color: 'border-emerald-300 bg-emerald-50/40 text-emerald-900' },
-                          { id: 'declined', label: 'Отказ', color: 'border-rose-300 bg-rose-50/40 text-rose-900' }
-                        ];
-
                         return (
-                          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 overflow-x-auto pb-4">
-                            {stages.map(stage => {
-                              const stageLeads = filteredLeads.filter(l => (l.status || 'new') === stage.id);
-                              return (
-                                <div key={stage.id} className="flex flex-col min-w-[200px] space-y-3 bg-stone-100/60 border border-stone-200/80 p-3 rounded-xl min-h-[500px]">
-                                  {/* Stage Header */}
-                                  <div className="flex items-center justify-between border-b border-stone-250 pb-2">
-                                    <span className="font-extrabold text-[11px] text-neutral-800 uppercase tracking-wider">{stage.label}</span>
-                                    <span className="bg-stone-200 font-mono font-black px-2 py-0.5 rounded text-[10px] text-stone-700">
-                                      {stageLeads.length}
-                                    </span>
-                                  </div>
-
-                                  {/* Stage Cards */}
-                                  <div className="space-y-3 flex-1 overflow-y-auto pr-0.5">
-                                    {stageLeads.length === 0 ? (
-                                      <div className="h-full border border-dashed border-stone-300/80 rounded-lg flex items-center justify-center p-4 text-center text-[10px] text-stone-400 font-medium">
-                                        Нет заявок на этом этапе
-                                      </div>
-                                    ) : (
-                                      stageLeads.map(lead => {
-                                        const isTodayOrPast = lead.nextContactDate && new Date(lead.nextContactDate) <= new Date(new Date().setHours(23,59,59,999));
-                                        const isExpanded = expandedLeadId === lead.id;
-
-                                        return (
-                                          <div key={lead.id} className="bg-white border border-stone-200 rounded-lg p-3 shadow-sm hover:border-purple-500/50 transition-all text-left space-y-2 relative">
-                                            <div className="flex items-start justify-between gap-1.5">
-                                              <div className="flex flex-wrap gap-1">
-                                                <span className="text-[8px] bg-stone-100 text-stone-500 font-extrabold px-1.5 py-0.5 rounded truncate max-w-[100px]">
-                                                  {lead.formName}
-                                                </span>
-                                                {lead.priority === 'urgent' && (
-                                                  <span className="text-[8px] bg-rose-500 text-white font-black px-1.5 py-0.5 rounded animate-pulse">
-                                                    🔥 СРОЧНО
-                                                  </span>
-                                                )}
-                                                {lead.priority === 'regular' && (
-                                                  <span className="text-[8px] bg-stone-200 text-stone-600 font-black px-1.5 py-0.5 rounded">
-                                                    ОБЫЧНЫЙ
-                                                  </span>
-                                                )}
-                                              </div>
-                                              
-                                              {/* Quick movement selectors */}
-                                              <select
-                                                value={stage.id}
-                                                onChange={(e) => {
-                                                  const targetStatus = e.target.value;
-                                                  const updated = leads.map(l => l.id === lead.id ? { ...l, status: targetStatus } : l);
-                                                  saveLeadsToStore(updated);
-                                                }}
-                                                className="bg-stone-50 border border-stone-200 text-[9px] font-bold px-1 rounded cursor-pointer outline-none text-neutral-700"
-                                              >
-                                                <option value="new">Новый</option>
-                                                <option value="in_progress">В работе</option>
-                                                <option value="negotiation">Переговоры</option>
-                                                <option value="deal">Сделка 🎉</option>
-                                                <option value="declined">Отказ</option>
-                                              </select>
-                                            </div>
-
-                                            <div>
-                                              <h5 className="font-extrabold text-[11px] text-neutral-900">{lead.name}</h5>
-                                              <p className="text-[10px] font-mono font-bold text-purple-800 flex items-center gap-1 mt-0.5">
-                                                <Phone className="w-3 h-3 text-purple-500 shrink-0" /> {lead.phone}
-                                              </p>
-                                            </div>
-
-                                            <p className="text-[10px] font-semibold text-stone-600 line-clamp-2 leading-relaxed" title={lead.typeOrPrice}>
-                                              {lead.typeOrPrice}
-                                            </p>
-
-                                            {/* Compact Task List in Kanban */}
-                                            <LeadTaskList
-                                              lead={lead}
-                                              leads={leads}
-                                              tasksList={tasksList}
-                                              saveTasks={saveTasks}
-                                              saveLeadsToStore={saveLeadsToStore}
-                                              agentId={loggedInAgent?.id || 'admin'}
-                                              compact={true}
-                                            />
-
-                                            {/* Action logs toggle button inside Kanban card */}
-                                            <div className="flex items-center justify-between pt-1 border-t border-stone-100 text-[9px] gap-2">
-                                              <div className="flex items-center gap-2">
-                                                <button
-                                                  onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                                                  className="font-extrabold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
-                                                >
-                                                  <MessageSquare className="w-2.5 h-2.5" /> Log ({lead.history?.length || 0})
-                                                </button>
-                                                
-                                                {isAgentCallCenter && (
-                                                  <button
-                                                    onClick={() => setSmsModal({
-                                                      isOpen: true,
-                                                      phone: lead.phone,
-                                                      clientName: lead.name,
-                                                      objectInfo: lead.typeOrPrice
-                                                    })}
-                                                    className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 font-bold"
-                                                    title="Отправить SMS по шаблону"
-                                                  >
-                                                    <MessageCircle className="w-2.5 h-2.5" /> SMS
-                                                  </button>
-                                                )}
-                                              </div>
-
-                                              <button
-                                                onClick={() => {
-                                                  if (window.confirm(`Вы действительно хотите удалить заявку клиента ${lead.name}?`)) {
-                                                    const updated = leads.filter(l => l.id !== lead.id);
-                                                    saveLeadsToStore(updated);
-                                                  }
-                                                }}
-                                                className="text-stone-400 hover:text-rose-600 transition-colors"
-                                              >
-                                                Удалить
-                                              </button>
-                                            </div>
-
-                                            {/* Expandable contact logger directly in Kanban card */}
-                                            {isExpanded && (
-                                              <div className="pt-2 border-t border-stone-200 mt-2 space-y-2 text-[10px] bg-stone-50 p-2 rounded">
-                                                <span className="font-bold text-neutral-800 uppercase text-[8px] tracking-wider block">Новая активность</span>
-                                                <div className="flex gap-1.5">
-                                                  <input
-                                                    type="text"
-                                                    placeholder="Итог..."
-                                                    value={newHistoryText[lead.id] || ''}
-                                                    onChange={(e) => {
-                                                      const val = e.target.value;
-                                                      setNewHistoryText(prev => ({ ...prev, [lead.id]: val }));
-                                                    }}
-                                                    className="bg-white border border-stone-300 text-[10px] text-neutral-900 rounded p-1 outline-none font-medium flex-1"
-                                                  />
-                                                  <button
-                                                    onClick={() => {
-                                                      const txt = newHistoryText[lead.id];
-                                                      if (!txt || !txt.trim()) return;
-                                                      const newEntry = {
-                                                        id: `log-${Date.now()}`,
-                                                        date: new Date().toLocaleString('ru-RU'),
-                                                        text: txt.trim(),
-                                                        author: loggedInAgent ? loggedInAgent.name : "Гордович Кирилл"
-                                                      };
-                                                      const updatedHistory = [newEntry, ...(lead.history || [])];
-                                                      const updatedLeads = leads.map(l => l.id === lead.id ? { ...l, history: updatedHistory } : l);
-                                                      saveLeadsToStore(updatedLeads);
-                                                      setNewHistoryText(prev => ({ ...prev, [lead.id]: '' }));
-                                                    }}
-                                                    className="bg-neutral-900 text-white font-extrabold px-2 py-1 rounded text-[8px] uppercase hover:bg-indigo-600 transition-colors cursor-pointer"
-                                                  >
-                                                    ОК
-                                                  </button>
-                                                </div>
-
-                                                {/* History entries list in Kanban */}
-                                                {lead.history && lead.history.length > 0 && (
-                                                  <div className="space-y-1.5 max-h-24 overflow-y-auto pt-1 border-t border-stone-150">
-                                                    {lead.history.slice(0, 3).map(h => (
-                                                      <div key={h.id} className="text-[9px] leading-tight text-stone-600">
-                                                        <span className="font-mono text-neutral-700 font-bold block">{h.date}</span>
-                                                        <p className="font-medium bg-white p-1 rounded border border-stone-150">{h.text}</p>
-                                                      </div>
-                                                    ))}
-                                                  </div>
-                                                )}
-                                              </div>
-                                            )}
-
-                                          </div>
-                                        );
-                                      })
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          <LeadKanbanBoard
+                            leads={filteredLeads}
+                            agentsList={agentsList}
+                            onUpdateLeads={(updatedVisible) => {
+                              const updatedMap = new Map(updatedVisible.map((l) => [l.id, l]));
+                              const merged = leads.map((l) => updatedMap.get(l.id) || l);
+                              saveLeadsToStore(merged);
+                            }}
+                            loggedInAgent={loggedInAgent}
+                            tasksList={tasksList}
+                            propertiesList={propertiesList}
+                            onCreateTask={handleCreateTaskFromDrawer}
+                            onToggleTaskStatus={handleToggleTaskFromDrawer}
+                            onCreateDeal={handleCreateDealFromLead}
+                            onOpenKufarTab={() => setCabinetTab('chats')}
+                          />
                         );
                       }
 
-                      // TRADITIONAL PAGINATED LIST VIEW
+                      // TRADITIONAL PAGINATED LIST VIEW WITH DRAWER & QUICK ACTIONS
                       const leadsPerPage = 5;
                       const totalLeadsPages = Math.ceil(filteredLeads.length / leadsPerPage) || 1;
                       const leadsPageClamped = Math.min(leadsPage, totalLeadsPages);
@@ -3087,12 +2970,15 @@ const handleSaveEditEmployee = async () => {
                           <div className="grid grid-cols-1 gap-4">
                             {paginatedLeads.map((lead) => {
                               const isBeingEdited = editedLeadId === lead.id;
-                              const leadStatus = lead.status || 'new';
+                              const leadColumn = normalizeLeadColumn(lead);
                               const isTodayOrPast = lead.nextContactDate && new Date(lead.nextContactDate) <= new Date(new Date().setHours(23,59,59,999));
-                              
+
                               return (
-                                <div key={lead.id} className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4 hover:border-purple-500/40 transition-all relative text-left">
-                                  
+                                <div
+                                  key={lead.id}
+                                  onClick={() => !isBeingEdited && openLeadDrawer(lead.id, 'overview')}
+                                  className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4 hover:border-purple-500/60 hover:shadow-md transition-all relative text-left cursor-pointer"
+                                >
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     {/* Left: Client name and phone */}
                                     <div className="space-y-1">
@@ -3101,12 +2987,15 @@ const handleSaveEditEmployee = async () => {
                                           <input
                                             type="text"
                                             value={editLeadName}
+                                            onClick={(e) => e.stopPropagation()}
                                             onChange={(e) => setEditLeadName(e.target.value)}
                                             className="bg-stone-50 text-xs border border-stone-300 text-neutral-900 rounded-md px-2 py-1 outline-none font-bold focus:ring-1 focus:ring-purple-500"
                                           />
                                         ) : (
                                           <div className="flex items-center gap-2">
-                                            <h4 className="font-extrabold text-sm text-neutral-950">{lead.name}</h4>
+                                            <h4 className="font-extrabold text-sm text-neutral-950 hover:text-purple-700 transition-colors">
+                                              {lead.name}
+                                            </h4>
                                             {lead.priority === 'urgent' && (
                                               <span className="text-[9px] bg-rose-600 text-white font-black px-2 py-0.5 rounded animate-pulse">
                                                 🔥 СРОЧНО
@@ -3135,6 +3024,7 @@ const handleSaveEditEmployee = async () => {
                                           <input
                                             type="text"
                                             value={editLeadPhone}
+                                            onClick={(e) => e.stopPropagation()}
                                             onChange={(e) => setEditLeadPhone(e.target.value)}
                                             className="bg-stone-50 text-xs border border-stone-300 text-purple-700 font-mono rounded px-2 py-1 outline-none font-bold"
                                           />
@@ -3144,51 +3034,107 @@ const handleSaveEditEmployee = async () => {
                                       </div>
                                     </div>
 
-                                    {/* Right: Lead Status Selector & Action Buttons */}
-                                    <div className="flex items-center gap-3 self-start sm:self-center">
+                                    {/* Right: Quick CRM Actions + Stage Selector */}
+                                    <div
+                                      className="flex flex-wrap items-center gap-2 self-start sm:self-center"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
                                       <button
+                                        type="button"
+                                        onClick={() => openLeadDrawer(lead.id, 'tasks')}
+                                        className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 font-black uppercase text-[10px] tracking-wider rounded-lg transition-all flex items-center gap-1 border border-amber-200 cursor-pointer"
+                                        title="Поставить задачу клиенту"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                        <span>Задача</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCreateDealFromLead(lead)}
+                                        className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-900 font-black uppercase text-[10px] tracking-wider rounded-lg transition-all flex items-center gap-1 border border-purple-200 cursor-pointer"
+                                        title="Создать сделку"
+                                      >
+                                        <Briefcase className="w-3 h-3" />
+                                        <span>+ Сделка</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => openLeadDrawer(lead.id, 'messenger')}
+                                        className="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 font-black uppercase text-[10px] tracking-wider rounded-lg transition-all flex items-center gap-1 border border-sky-200 cursor-pointer"
+                                        title="Написать в мессенджер"
+                                      >
+                                        <MessageCircle className="w-3 h-3" />
+                                        <span>Мессенджер</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
                                         onClick={() => setSchedulingLead(lead)}
-                                        className="px-3.5 py-1.5 bg-stone-100 hover:bg-purple-100 text-stone-600 hover:text-purple-700 font-black uppercase text-[10px] tracking-wider rounded-lg transition-all flex items-center gap-1.5 shadow-sm border border-stone-200"
+                                        className="px-2.5 py-1.5 bg-stone-100 hover:bg-purple-100 text-stone-600 hover:text-purple-700 font-black uppercase text-[10px] tracking-wider rounded-lg transition-all flex items-center gap-1 border border-stone-200 cursor-pointer"
                                         title="Запланировать встречу в Календаре"
                                       >
-                                        <Calendar className="w-3.5 h-3.5" />
+                                        <Calendar className="w-3 h-3" />
                                         <span>Встреча</span>
                                       </button>
 
                                       {isAgentCallCenter && (
                                         <button
+                                          type="button"
                                           onClick={() => setSmsModal({
                                             isOpen: true,
                                             phone: lead.phone,
                                             clientName: lead.name,
                                             objectInfo: lead.typeOrPrice
                                           })}
-                                          className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all border border-emerald-200/50"
+                                          className="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-all border border-emerald-200/50 cursor-pointer"
                                         >
-                                          <MessageSquare className="w-3.5 h-3.5" /> SMS Шаблон
+                                          <MessageSquare className="w-3 h-3" /> SMS
                                         </button>
                                       )}
-                                      <span className="text-[10px] font-bold text-stone-400 uppercase hidden md:inline">Статус:</span>
+
                                       <select
-                                        value={leadStatus}
+                                        value={leadColumn}
                                         onChange={(e) => {
-                                          const nextStatus = e.target.value;
-                                          const updated = leads.map(l => l.id === lead.id ? { ...l, status: nextStatus } : l);
+                                          const targetCol = e.target.value as CanonicalLeadStage;
+                                          const { stage, status } = columnToStatusAndStage(targetCol);
+                                          const title = getStageTitle(targetCol);
+                                          const updated = leads.map(l =>
+                                            l.id === lead.id
+                                              ? {
+                                                  ...l,
+                                                  stage,
+                                                  status,
+                                                  lastContactedAt: new Date().toISOString(),
+                                                  history: [
+                                                    {
+                                                      id: `hist-${Date.now()}`,
+                                                      date: new Date().toLocaleString('ru-RU'),
+                                                      text: `Этап изменён на «${title}»`,
+                                                      author: loggedInAgent?.name || 'CRM',
+                                                    },
+                                                    ...(l.history || []),
+                                                  ],
+                                                }
+                                              : l
+                                          );
                                           saveLeadsToStore(updated);
+                                          showCrmToast(`Этап клиента «${lead.name}»: ${title}`, 'success');
                                         }}
-                                        className={`text-xs font-bold rounded-lg px-2.5 py-1.5 border-none outline-none cursor-pointer transition-all ${
-                                          leadStatus === 'new' ? 'bg-purple-100 text-purple-800' :
-                                          leadStatus === 'in_progress' ? 'bg-indigo-100 text-indigo-800' :
-                                          leadStatus === 'negotiation' ? 'bg-purple-100 text-purple-800' :
-                                          leadStatus === 'deal' ? 'bg-emerald-100 text-emerald-800' :
-                                          'bg-rose-100 text-rose-800'
+                                        className={`text-xs font-bold rounded-lg px-2.5 py-1.5 border outline-none cursor-pointer transition-all ${
+                                          leadColumn === 'new' ? 'bg-purple-100 text-purple-800 border-purple-200' :
+                                          leadColumn === 'contacted' ? 'bg-indigo-100 text-indigo-800 border-indigo-200' :
+                                          leadColumn === 'showing' ? 'bg-amber-100 text-amber-800 border-amber-200' :
+                                          leadColumn === 'contract' ? 'bg-sky-100 text-sky-800 border-sky-200' :
+                                          leadColumn === 'closed' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                                          'bg-rose-100 text-rose-800 border-rose-200'
                                         }`}
                                       >
-                                        <option value="new">Новый</option>
-                                        <option value="in_progress">В работе</option>
-                                        <option value="negotiation">Переговоры</option>
-                                        <option value="deal">Сделка 🎉</option>
-                                        <option value="declined">Отказ</option>
+                                        {PIPELINE_COLUMNS.map(c => (
+                                          <option key={c.id} value={c.id}>{c.title}</option>
+                                        ))}
+                                        <option value="rejected">Отказ</option>
                                       </select>
 
                                       <div className="flex items-center gap-1.5 pl-2 border-l border-stone-200">
@@ -3239,7 +3185,10 @@ const handleSaveEditEmployee = async () => {
                                   </div>
 
                                   {/* Bottom: Query details & Interactive Notes field */}
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-stone-150">
+                                  <div
+                                    className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-stone-150"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     {/* Request/Target detail */}
                                     <div className="space-y-1">
                                       <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold">Запрос / Тип сделки / Бюджет</span>
@@ -3398,6 +3347,12 @@ const handleSaveEditEmployee = async () => {
                          saveLeadsToStore(fullUpdated);
                       }}
                       loggedInAgent={loggedInAgent}
+                      tasksList={tasksList}
+                      propertiesList={propertiesList}
+                      onCreateTask={handleCreateTaskFromDrawer}
+                      onToggleTaskStatus={handleToggleTaskFromDrawer}
+                      onCreateDeal={handleCreateDealFromLead}
+                      onOpenKufarTab={() => setCabinetTab('chats')}
                    />
                 </div>
               )}
@@ -6162,6 +6117,14 @@ const handleSaveEditEmployee = async () => {
                               ),
                               ul: ({ children }) => <ul className="my-3 space-y-1 pl-4 list-disc marker:text-amber-800">{children}</ul>,
                               ol: ({ children }) => <ol className="my-3 space-y-1 pl-5 list-decimal marker:text-amber-800 font-semibold">{children}</ol>,
+                              a: ({ children, href }) => {
+                                const safe = isSafeHref(href) ? href : '#';
+                                return (
+                                  <a href={safe} target="_blank" rel="noopener noreferrer" className="text-purple-700 underline hover:text-purple-900">
+                                    {children}
+                                  </a>
+                                );
+                              },
                             }}
                           >
                             {sanitizeRichHtml(newArticleContent || "*Текст статьи пока пуст. Переключитесь на вкладку «Редактор», чтобы наполнить статью содержанием.*")}
@@ -7503,34 +7466,26 @@ const handleSaveEditEmployee = async () => {
         </div>
       )}
 
-      {/* CRM NON-BLOCKING TOAST NOTIFICATION */}
-      {crmToast && (
-        <div
-          className={`fixed bottom-5 right-5 z-[160] max-w-sm px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-3 text-xs font-bold animate-fade-in ${
-            crmToast.variant === 'success'
-              ? 'bg-emerald-950 text-emerald-50 border-emerald-700'
-              : crmToast.variant === 'error'
-                ? 'bg-rose-950 text-rose-50 border-rose-700'
-                : 'bg-stone-900 text-white border-stone-700'
-          }`}
-        >
-          {crmToast.variant === 'success' ? (
-            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-          ) : crmToast.variant === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-          ) : (
-            <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
-          )}
-          <span className="flex-1 leading-snug">{crmToast.message}</span>
-          <button
-            type="button"
-            onClick={() => setCrmToast(null)}
-            className="text-white/60 hover:text-white cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      {/* SLIDE-OVER CLIENT DRAWER (List View / Direct Open) */}
+      <ClientDrawer
+        lead={drawerLead}
+        onClose={() => setDrawerLeadId(null)}
+        agentsList={agentsList}
+        tasksList={tasksList}
+        propertiesList={propertiesList}
+        loggedInAgent={loggedInAgent}
+        initialSection={drawerSection}
+        onUpdateLead={(updatedLead) => {
+          saveLeadsToStore(leads.map((l) => (l.id === updatedLead.id ? updatedLead : l)));
+        }}
+        onCreateTask={handleCreateTaskFromDrawer}
+        onToggleTaskStatus={handleToggleTaskFromDrawer}
+        onCreateDeal={handleCreateDealFromLead}
+        onOpenKufarTab={() => {
+          setDrawerLeadId(null);
+          setCabinetTab('chats');
+        }}
+      />
     </div>
   );
 }

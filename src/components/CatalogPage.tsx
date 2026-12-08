@@ -7,6 +7,7 @@ import {
   ScanSearch, FileCheck2, Megaphone
 } from 'lucide-react';
 import FAQAccordion from './FAQAccordion';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface CatalogPageProps {
   activePage: PageId;
@@ -117,6 +118,7 @@ export default function CatalogPage({
     if (phone) { 
       handleAddLead(name, phone, 'Подбор из каталога', 'Баннер каталога'); 
       form.reset(); 
+      scrollToTopAfterSubmit(form);
     }
   };
 
@@ -212,9 +214,9 @@ export default function CatalogPage({
       {/* КАК ОТБИРАЕМ */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal className="space-y-6">
-          <h3 className="text-neutral-900 text-center" style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(24px, 3.5vw, 34px)' }}>
+          <h2 className="text-neutral-900 text-center" style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(24px, 3.5vw, 34px)' }}>
             Как объекты попадают в каталог
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {vettingSteps.map((step, i) => (
               <div key={i} className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
@@ -224,8 +226,8 @@ export default function CatalogPage({
                   </span>
                   <span className="text-purple-700">{step.icon}</span>
                 </div>
-                <h5 className="text-sm font-bold text-neutral-900">{step.title}</h5>
-                <p className="text-xs text-stone-500">{step.desc}</p>
+                <h3 className="text-sm font-bold text-neutral-900">{step.title}</h3>
+                <p className="text-xs text-stone-600">{step.desc}</p>
               </div>
             ))}
           </div>
@@ -235,6 +237,7 @@ export default function CatalogPage({
       {/* ПРЕИМУЩЕСТВА */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
+          <h2 className="sr-only">Преимущества каталога</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[
               { icon: <Shield className="w-5 h-5" />, title: 'Проверенные собственники', desc: 'Документы изучены юристами агентства.' },
@@ -245,8 +248,8 @@ export default function CatalogPage({
                 <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-200/50">
                   {item.icon}
                 </div>
-                <h4 className="font-bold text-sm text-neutral-900">{item.title}</h4>
-                <p className="text-xs text-stone-500">{item.desc}</p>
+                <h3 className="font-bold text-sm text-neutral-900">{item.title}</h3>
+                <p className="text-xs text-stone-600">{item.desc}</p>
               </div>
             ))}
           </div>

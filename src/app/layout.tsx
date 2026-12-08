@@ -142,19 +142,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {isProduction && (
           <>
             {/* Yandex.Metrika counter */}
-            <Script id="yandex-metrika" strategy="afterInteractive">
+            <Script id="yandex-metrika" strategy="lazyOnload">
               {`
                 (function(m,e,t,r,i,k,a){
                   m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
                   m[i].l=1*new Date();
                   for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
                   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-                })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=106704448', 'ym');
+                })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
 
                 try {
                   ym(106704448, 'init', {
                     ssr: true,
-                    webvisor: true,
+                    webvisor: false,
                     clickmap: true,
                     ecommerce: "dataLayer",
                     referrer: document.referrer,
@@ -182,9 +182,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {/* Google Analytics 4 */}
             <Script
               src="https://www.googletagmanager.com/gtag/js?id=G-W9P522GEC"
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
-            <Script id="ga4-init" strategy="afterInteractive">
+            <Script id="ga4-init" strategy="lazyOnload">
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Ruler, FileCheck, Shield, Home, ClipboardCheck, AlertTriangle,
   CheckCircle2, ArrowRight, Award, ShieldCheck, Check, Phone, Building2,
@@ -314,6 +315,7 @@ export default function RedevelopmentPage({ activePage, navigateTo, handleAddLea
                     if (phone) {
                       handleAddLead(name, phone, `Тип: ${type}`, 'Перепланировка: Главная форма');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }}
                   className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5"

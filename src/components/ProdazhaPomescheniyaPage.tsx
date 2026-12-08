@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Agent, PageId, Property } from '../types';
 import ActiveSalePropertiesSection from './ActiveSalePropertiesSection';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ProdazhaPomescheniyaPageProps {
   activePage?: PageId;
@@ -72,8 +73,9 @@ export default function ProdazhaPomescheniyaPage({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Продавец коммерческой недвижимости',
@@ -82,6 +84,7 @@ export default function ProdazhaPomescheniyaPage({
       'prodazha-pomescheniya'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');

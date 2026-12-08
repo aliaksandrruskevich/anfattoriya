@@ -9,6 +9,7 @@ import {
   BadgeCheck, Clock, Landmark
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface PokupkaPageProps {
   activePage: PageId;
@@ -27,8 +28,9 @@ export default function PokupkaPage({ activePage, navigateTo, handleAddLead, age
   const [submitted, setSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!leadPhone.trim()) return;
     handleAddLead(
       leadName.trim() || 'Покупатель',
@@ -37,6 +39,7 @@ export default function PokupkaPage({ activePage, navigateTo, handleAddLead, age
       'Страница покупки недвижимости'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(form);
   };
 
   const FAQS = [

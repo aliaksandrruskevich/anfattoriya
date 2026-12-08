@@ -8,6 +8,7 @@ import {
   HelpCircle, Download, ArrowRight, ShieldCheck, Landmark
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface UsefulInfoPageProps {
   activePage: PageId;
@@ -20,7 +21,7 @@ export default function UsefulInfoPage({ activePage, navigateTo, handleAddLead }
   const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!phone.trim()) return;
     handleAddLead(
@@ -30,6 +31,7 @@ export default function UsefulInfoPage({ activePage, navigateTo, handleAddLead }
       'Полезная информация'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(e.currentTarget);
   };
 
   const ARTICLES_GUIDE = [
@@ -107,8 +109,8 @@ export default function UsefulInfoPage({ activePage, navigateTo, handleAddLead }
                 <div className="text-xs text-stone-400 mt-1">Актуальность законов 2026</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-purple-400">0 руб.</div>
-                <div className="text-xs text-stone-400 mt-1">Бесплатный доступ к материалам</div>
+                <div className="text-2xl sm:text-3xl font-black text-purple-400">24/7</div>
+                <div className="text-xs text-stone-400 mt-1">Открытый доступ к базе знаний</div>
               </div>
               <div>
                 <div className="text-2xl sm:text-3xl font-black text-purple-400">БРТИ & РСЦ</div>
@@ -211,7 +213,7 @@ export default function UsefulInfoPage({ activePage, navigateTo, handleAddLead }
                   className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-sm uppercase tracking-wider transition-colors shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  Скачать PDF-памятку для сделки бесплатно
+                  Получить PDF-памятку для сделки
                 </button>
               </form>
             )}

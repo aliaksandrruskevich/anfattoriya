@@ -9,6 +9,7 @@ import {
   ArrowRight, PhoneCall, Award
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface Props { 
   activePage: PageId; 
@@ -26,7 +27,7 @@ export default function PokupkaDlyaArendyPage({ activePage, navigateTo, handleAd
   const estimatedRentUSD = Math.round((budget * 0.08) / 12);
   const estimatedAnnualYieldUSD = Math.round(budget * 0.082);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!leadPhone.trim()) return;
     handleAddLead(
@@ -36,6 +37,7 @@ export default function PokupkaDlyaArendyPage({ activePage, navigateTo, handleAd
       'Покупка для аренды'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(e.currentTarget);
   };
 
   return (

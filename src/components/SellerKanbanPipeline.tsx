@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from 'react';
+import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { ColdSeller, SellerFileAttachment, SellerStageComment, Agent, Property } from '../types';
 import { 
   Plus, Clock, FileText, Paperclip, MessageSquare, Phone, MapPin, 
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PublishSellerPropertyModal } from './PublishSellerPropertyModal';
 import { isRealtorAgent } from '../lib/agentUtils';
+import { notifySuccess } from '../lib/toast';
 
 interface SellerKanbanPipelineProps {
   sellersList: ColdSeller[];
@@ -55,15 +57,22 @@ export default function SellerKanbanPipeline({
   const [callbackTime, setCallbackTime] = useState('14:00');
   const [uploadFileName, setUploadFileName] = useState('');
   const [uploadFileType, setUploadFileType] = useState<'contract' | 'photo' | 'doc'>('contract');
-  const [notificationToast, setNotificationToast] = useState<string | null>(null);
   const [newTagInput, setNewTagInput] = useState('');
   const [filterTag, setFilterTag] = useState<string>('all');
 
   const todayStr = new Date().toISOString().split('T')[0];
 
   const showToast = (msg: string) => {
-    setNotificationToast(msg);
-    setTimeout(() => setNotificationToast(null), 4500);
+    notifySuccess(msg);
+  };
+
+  const onDragEnd = (result: DropResult) => {
+    const { destination, source, draggableId } = result;
+    if (!destination) return;
+    if (destination.droppableId === source.droppableId && destination.index === source.index) {
+      return;
+    }
+    handleMoveStage(draggableId, destination.droppableId);
   };
 
   // Move card to new stage
@@ -306,15 +315,6 @@ export default function SellerKanbanPipeline({
 
   return (
     <div className="space-y-4 font-sans text-neutral-900">
-      
-      {/* Toast Notification Banner */}
-      {notificationToast && (
-        <div className="fixed top-5 right-5 z-50 bg-neutral-900 text-amber-400 border border-amber-500/40 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-bold animate-fade-in">
-          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>{notificationToast}</span>
-        </div>
-      )}
-
       {/* Pipeline Filter Bar & Quick Stats */}
       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
@@ -354,56 +354,66 @@ export default function SellerKanbanPipeline({
       </div>
 
       {/* Kanban Board Horizontal Scrolling Canvas */}
-      <div className="flex gap-3 overflow-x-auto pb-4 custom-scrollbar min-h-[550px]">
-        {STAGES.map(stage => {
-          const stageSellers = filteredSellers.filter(s => (s.kanbanStage || 'primary_contact') === stage.id);
-          const stageTotalUSD = stageSellers.reduce((acc, s) => acc + (s.askingPriceUSD || Math.round((s.askingPriceBYN || 0) / 3.27)), 0);
+      <DragDropContext onDragEnd={onDragEnd}>
+        <div className="flex gap-3 overflow-x-auto pb-4 custom-scrollbar min-h-[550px]">
+          {STAGES.map(stage => {
+            const stageSellers = filteredSellers.filter(s => (s.kanbanStage || 'primary_contact') === stage.id);
+            const stageTotalUSD = stageSellers.reduce((acc, s) => acc + (s.askingPriceUSD || Math.round((s.askingPriceBYN || 0) / 3.27)), 0);
 
-          return (
-            <div
-              key={stage.id}
-              className="w-80 shrink-0 bg-stone-100/90 border border-stone-250 rounded-2xl p-3 flex flex-col justify-between max-h-[750px]"
-            >
-              {/* Column Header with Stage Sum and Count */}
-              <div className="pb-2.5 border-b border-stone-250 mb-3 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border ${stage.color}`}>
-                    {stage.title}
-                  </span>
-                  <span className="text-xs font-mono font-black text-stone-600 bg-white px-2 py-0.5 rounded-md border border-stone-200">
-                    {stageSellers.length}
-                  </span>
+            return (
+              <div
+                key={stage.id}
+                className="w-80 shrink-0 bg-stone-100/90 border border-stone-250 rounded-2xl p-3 flex flex-col justify-between max-h-[750px]"
+              >
+                {/* Column Header with Stage Sum and Count */}
+                <div className="pb-2.5 border-b border-stone-250 mb-3 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border ${stage.color}`}>
+                      {stage.title}
+                    </span>
+                    <span className="text-xs font-mono font-black text-stone-600 bg-white px-2 py-0.5 rounded-md border border-stone-200">
+                      {stageSellers.length}
+                    </span>
+                  </div>
+                  {stageSellers.length > 0 && (
+                    <div className="text-[10px] font-mono font-bold text-stone-500 px-1">
+                      Сумма: <span className="text-amber-700 font-extrabold">${stageTotalUSD.toLocaleString()}</span>
+                    </div>
+                  )}
                 </div>
-                {stageSellers.length > 0 && (
-                  <div className="text-[10px] font-mono font-bold text-stone-500 px-1">
-                    Сумма: <span className="text-amber-700 font-extrabold">${stageTotalUSD.toLocaleString()}</span>
-                  </div>
-                )}
-              </div>
 
-              {/* Cards Container */}
-              <div className="space-y-3 overflow-y-auto pr-1 flex-1 custom-scrollbar">
-                {stageSellers.length === 0 ? (
-                  <div className="p-5 text-center text-stone-400 text-xs font-semibold italic border border-dashed border-stone-300 rounded-xl">
-                    Нет продавцов на этом этапе
-                  </div>
-                ) : (
-                  stageSellers.map(seller => {
-                    const isOverdue = seller.nextContactDate && seller.nextContactDate < todayStr;
-                    const isToday = seller.nextContactDate && seller.nextContactDate === todayStr;
+                {/* Droppable Cards Container */}
+                <Droppable droppableId={stage.id}>
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={`space-y-3 overflow-y-auto pr-1 flex-1 custom-scrollbar rounded-xl transition-colors ${
+                        snapshot.isDraggingOver ? 'bg-amber-50/70' : ''
+                      }`}
+                    >
+                      {stageSellers.map((seller, index) => {
+                        const isOverdue = seller.nextContactDate && seller.nextContactDate < todayStr;
+                        const isToday = seller.nextContactDate && seller.nextContactDate === todayStr;
 
-                    return (
-                      <div
-                        key={seller.id}
-                        onClick={() => setSelectedSeller(seller)}
-                        className={`bg-white hover:bg-stone-50 border rounded-2xl p-3.5 shadow-xs cursor-pointer transition-all space-y-2.5 group ${
-                          isOverdue 
-                            ? 'border-rose-400 ring-2 ring-rose-300/40 bg-rose-50/20' 
-                            : isToday 
-                              ? 'border-amber-400 ring-2 ring-amber-300/40 bg-amber-50/20' 
-                              : 'border-stone-200 hover:border-amber-500'
-                        }`}
-                      >
+                        return (
+                          <Draggable key={seller.id} draggableId={seller.id} index={index}>
+                            {(dragProvided, dragSnapshot) => (
+                              <div
+                                ref={dragProvided.innerRef}
+                                {...dragProvided.draggableProps}
+                                {...dragProvided.dragHandleProps}
+                                onClick={() => setSelectedSeller(seller)}
+                                className={`bg-white hover:bg-stone-50 border rounded-2xl p-3.5 shadow-xs cursor-pointer transition-all space-y-2.5 group ${
+                                  dragSnapshot.isDragging
+                                    ? 'border-amber-500 shadow-xl ring-2 ring-amber-400/40 rotate-[0.5deg]'
+                                    : isOverdue
+                                      ? 'border-rose-400 ring-2 ring-rose-300/40 bg-rose-50/20'
+                                      : isToday
+                                        ? 'border-amber-400 ring-2 ring-amber-300/40 bg-amber-50/20'
+                                        : 'border-stone-200 hover:border-amber-500'
+                                }`}
+                              >
                         {/* Header: Name, Price, Type */}
                         <div className="flex items-start justify-between gap-1">
                           <div>
@@ -535,14 +545,24 @@ export default function SellerKanbanPipeline({
                         </div>
 
                       </div>
-                    );
-                  })
-                )}
+                            )}
+                          </Draggable>
+                        );
+                      })}
+                      {provided.placeholder}
+                      {stageSellers.length === 0 && (
+                        <div className="p-5 text-center text-stone-400 text-xs font-semibold italic border border-dashed border-stone-300 rounded-xl">
+                          Нет продавцов на этом этапе
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </Droppable>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </DragDropContext>
 
       {/* Seller Modal Details */}
       {selectedSeller && (

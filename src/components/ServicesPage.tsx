@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
 import PageHero from './PageHero';
 
@@ -44,9 +45,9 @@ export default function ServicesPage({ activePage, navigateTo, handleAddLead }: 
               <h3 className="text-white font-bold text-sm mb-3 uppercase tracking-wide" style={{ fontFamily: 'Raleway, sans-serif' }}>Подготовка к продаже</h3>
               <p className="text-stone-400 text-xs leading-relaxed" style={{ fontFamily: 'Raleway, sans-serif', lineHeight: 1.6 }}>Консультация по всем вопросам и подготовка коммерческой недвижимости к сдаче в аренду или продаже: юридическая чистота, комплексная уборка, мелкий косметический ремонт, освобождение от имущества предыдущих собственников/арендаторов, замена замков, передача ключей.</p>
             </div>
-            <div className="border border-dashed border-neutral-500 p-3 lg:p-4 flex items-center justify-center min-h-[320px]"
+            <div className="border border-dashed border-neutral-500 p-3 lg:p-4 flex items-center justify-center min-h-[320px] relative"
               style={{ borderLeft: 'none', borderRight: '1px dashed #737373', borderBottom: '1px dashed #737373' }}>
-              <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200" alt="Интерьер" className="w-full h-full object-cover" />
+              <Image src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200" alt="Интерьер квартиры" width={600} height={400} className="w-full h-full object-cover" />
             </div>
             <div className="border border-dashed border-neutral-500 p-6 lg:p-8 flex flex-col min-h-[320px]"
               style={{ borderLeft: 'none', borderBottom: '1px dashed #737373' }}>
@@ -110,13 +111,13 @@ export default function ServicesPage({ activePage, navigateTo, handleAddLead }: 
       </div>
 
       {/* ========================================================== */}
-      {/* ТЕСТ-ДРАЙВ 10 ДНЕЙ — КРУГ-МИШЕНЬ */}
+      {/* ТЕСТ-ДРАЙВ 15 ДНЕЙ — КРУГ-МИШЕНЬ */}
       {/* ========================================================== */}
       <div className="bg-white py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             
-            {/* Круг-мишень с цифрой 10 */}
+            {/* Круг-мишень с цифрой 15 */}
             <div className="flex justify-center lg:justify-start">
               <div className="relative w-[380px] h-[380px] flex items-center justify-center">
                 {/* Осевые линии */}
@@ -130,7 +131,7 @@ export default function ServicesPage({ activePage, navigateTo, handleAddLead }: 
                   <div className="w-[260px] h-[260px] rounded-full border border-stone-300 flex items-center justify-center">
                     {/* Ещё один внутренний */}
                     <div className="w-[200px] h-[200px] rounded-full border border-stone-200 flex flex-col items-center justify-center">
-                      <span className="text-[100px] font-bold text-neutral-900 leading-none" style={{ fontFamily: 'Raleway, sans-serif' }}>10</span>
+                      <span className="text-[100px] font-bold text-neutral-900 leading-none" style={{ fontFamily: 'Raleway, sans-serif' }}>15</span>
                       <span className="text-xl text-neutral-600 mt-1" style={{ fontFamily: 'Raleway, sans-serif' }}>дней</span>
                     </div>
                   </div>
@@ -146,10 +147,10 @@ export default function ServicesPage({ activePage, navigateTo, handleAddLead }: 
               </h2>
               <p className="text-stone-500 mb-8 leading-relaxed"
                 style={{ fontFamily: 'Raleway, sans-serif', fontWeight: 400, fontSize: '15px', lineHeight: 1.7 }}>
-                Мы продвигаем Вашу недвижимость на протяжении 10 дней. Вы узнаете максимальную цену квартиры, спрос на Вашу недвижимость, экономите время и получаете сразу выгодные предложения от покупателей.
+                Мы продвигаем Вашу недвижимость на протяжении 15 дней. Вы узнаете максимальную цену квартиры, спрос на Вашу недвижимость, экономите время и получаете сразу выгодные предложения от покупателей.
               </p>
               <button 
-                onClick={() => navigateTo('10-dnej-probnogo-perioda')}
+                onClick={() => navigateTo('15-dnej-probnogo-perioda')}
                 className="px-8 py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white transition-colors cursor-pointer"
                 style={{ fontFamily: 'Raleway, sans-serif', fontWeight: 700, fontSize: '14px', letterSpacing: '0.05em' }}>
                 Подробнее

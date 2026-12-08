@@ -8,6 +8,7 @@ import {
   Sparkles, PhoneCall, ArrowRight, Laptop, Play
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ThreeDVisualizationPageProps {
   activePage: PageId;
@@ -21,8 +22,9 @@ export default function ThreeDVisualizationPage({ activePage, navigateTo, handle
   const [address, setAddress] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!phone.trim()) return;
     handleAddLead(
       name.trim() || 'Заказчик 3D тура',
@@ -31,6 +33,7 @@ export default function ThreeDVisualizationPage({ activePage, navigateTo, handle
       '3D-Визуализация'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(form);
   };
 
   return (
@@ -73,7 +76,7 @@ export default function ThreeDVisualizationPage({ activePage, navigateTo, handle
                 <div className="text-xs text-stone-400 mt-1">Готовность тура после съемки</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-purple-400">Бесплатно</div>
+                <div className="text-2xl sm:text-3xl font-black text-purple-400">В пакете</div>
                 <div className="text-xs text-stone-400 mt-1">При заключении договора продажи</div>
               </div>
             </div>
@@ -143,7 +146,7 @@ export default function ThreeDVisualizationPage({ activePage, navigateTo, handle
                 Заказать 3D-съемку вашего объекта недвижимости
               </h3>
               <p className="text-xs sm:text-sm text-stone-500">
-                Для клиентов с эксклюзивным договором продажи — профессиональная съемка и 3D-тур создаются <span className="text-purple-600 font-bold">бесплатно</span>.
+                Для клиентов с эксклюзивным договором продажи — профессиональная съемка и 3D-тур <span className="text-purple-600 font-bold">включены в договор</span>.
               </p>
             </div>
 

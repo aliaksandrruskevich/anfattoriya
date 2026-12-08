@@ -9,6 +9,7 @@ import {
   HelpCircle, PhoneCall, Percent, FileCheck
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface MortgageCalculatorPageProps {
   activePage: PageId;
@@ -22,7 +23,7 @@ export default function MortgageCalculatorPage({ activePage, navigateTo, handleA
   const [income, setIncome] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!phone.trim()) return;
     handleAddLead(
@@ -32,6 +33,7 @@ export default function MortgageCalculatorPage({ activePage, navigateTo, handleA
       'Ипотечный калькулятор'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(e.currentTarget);
   };
 
   const BANK_PROGRAMS = [
@@ -101,8 +103,8 @@ export default function MortgageCalculatorPage({ activePage, navigateTo, handleA
                 <div className="text-xs text-stone-400 mt-1">Срок кредитования</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-purple-400">Бесплатно</div>
-                <div className="text-xs text-stone-400 mt-1">Помощь ипотечного брокера</div>
+                <div className="text-2xl sm:text-3xl font-black text-purple-400">96%</div>
+                <div className="text-xs text-stone-400 mt-1">Одобрение с ипотечным брокером</div>
               </div>
             </div>
           </div>
@@ -228,7 +230,7 @@ export default function MortgageCalculatorPage({ activePage, navigateTo, handleA
                   className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-sm uppercase tracking-wider transition-colors shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <PhoneCall className="w-4 h-4" />
-                  Рассчитать одобрение кредита бесплатно
+                  Рассчитать одобрение кредита
                 </button>
               </form>
             )}

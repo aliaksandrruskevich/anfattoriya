@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState, CSSProperties } from 'react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 export const brass = '#8B5CF6';
 export const brassLight = '#DDD6FE';
@@ -122,9 +123,11 @@ export function InlineLeadForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        const form = e.currentTarget;
         if (phone.trim()) {
           handleAddLead(name.trim() || 'Клиент', phone.trim(), defaultExtra, source);
           setSent(true);
+          scrollToTopAfterSubmit(form);
         }
       }}
       className="flex flex-col sm:flex-row gap-3 w-full max-w-xl"

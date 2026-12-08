@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { resolveAgentForProperty } from '@/components/PropertyCatalog';
 import { AgentBrandAvatar } from '@/components/AgentBrandAvatar';
+import { scrollToTopAfterSubmit } from '@/lib/scrollUtils';
 
 const typeLabels: Record<string, string> = {
   apartment: 'Квартира',
@@ -466,11 +467,13 @@ function LeadForm({ property, addLead }: any) {
   const [phone, setPhone] = useState('+375 ');
   const [sent, setSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!phone || phone.trim() === '+375') return;
     addLead(name || 'Клиент', phone, `Просмотр: ${property.title}`, 'Страница объекта');
     setSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => setSent(false), 4000);
   };
 

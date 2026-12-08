@@ -10,6 +10,8 @@ interface MemoryStore {
 
 const globalForChats = globalThis as unknown as {
   __kufarChatsMemory?: MemoryStore;
+  __kufarAutoReplySchemaPromise?: Promise<void>;
+  __kufarHasAutoReplyCol?: boolean;
 };
 
 function getMemoryStore(): MemoryStore {
@@ -29,6 +31,7 @@ function getMemoryStore(): MemoryStore {
           last_message: 'Здравствуйте! Актуальна ли квартира? Мой номер +375 29 645-18-92, хочу посмотреть завтра вечером.',
           last_message_date: fmt(12),
           status: 'new',
+          auto_reply_sent: false,
           created_at: fmt(45),
         },
         {
@@ -40,6 +43,7 @@ function getMemoryStore(): MemoryStore {
           last_message: 'Добрый день! Подскажите, возможен ли торг и какая глубина скважины? Ссылка: https://www.kufar.by/item/789012',
           last_message_date: fmt(65),
           status: 'new',
+          auto_reply_sent: false,
           created_at: fmt(120),
         },
         {
@@ -51,6 +55,7 @@ function getMemoryStore(): MemoryStore {
           last_message: 'Спасибо, ждём договор и планировку на просмотр.',
           last_message_date: fmt(240),
           status: 'active',
+          auto_reply_sent: true,
           created_at: fmt(600),
         },
       ],
@@ -103,6 +108,71 @@ function getMemoryStore(): MemoryStore {
   return globalForChats.__kufarChatsMemory;
 }
 
+function normalizeChatRow(row: KufarChat): KufarChat {
+  return {
+    ...row,
+    auto_reply_sent: Boolean(row.auto_reply_sent),
+  };
+}
+
+async function ensureKufarAutoReplySchema(): Promise<boolean> {
+  if (isDbMockMode()) return true;
+
+  if (globalForChats.__kufarAutoReplySchemaPromise) {
+    await globalForChats.__kufarAutoReplySchemaPromise;
+    return Boolean(globalForChats.__kufarHasAutoReplyCol);
+  }
+
+  globalForChats.__kufarAutoReplySchemaPromise = (async () => {
+    try {
+      const autoReplyCols = await query<{ Field?: string }>(
+        `SHOW COLUMNS FROM kufar_chats LIKE 'auto_reply_sent'`
+      );
+      if (autoReplyCols.length > 0) {
+        globalForChats.__kufarHasAutoReplyCol = true;
+      } else {
+        try {
+          await execute(
+            `ALTER TABLE kufar_chats ADD COLUMN auto_reply_sent BOOLEAN NOT NULL DEFAULT FALSE`
+          );
+          globalForChats.__kufarHasAutoReplyCol = true;
+        } catch (alterErr: any) {
+          if (alterErr?.code === 'ER_DUP_FIELDNAME' || alterErr?.errno === 1060) {
+            globalForChats.__kufarHasAutoReplyCol = true;
+          } else {
+            globalForChats.__kufarHasAutoReplyCol = false;
+            console.warn(
+              '[kufarChatsStore] Не удалось автоматически добавить колонку auto_reply_sent. Выполните scripts/migrations/001_add_auto_reply_sent_to_kufar_chats.sql:',
+              alterErr?.message || alterErr
+            );
+          }
+        }
+      }
+
+      const senderCols = await query<{ Type?: string }>(
+        `SHOW COLUMNS FROM kufar_messages LIKE 'sender'`
+      );
+      const senderType = String(senderCols[0]?.Type || '').toLowerCase();
+      if (senderType.startsWith('enum(') && !senderType.includes("'system'")) {
+        await execute(
+          `ALTER TABLE kufar_messages MODIFY COLUMN sender VARCHAR(32) NOT NULL DEFAULT 'client'`
+        ).catch((err: any) => {
+          console.warn(
+            '[kufarChatsStore] Не удалось обновить тип колонки kufar_messages.sender:',
+            err?.message || err
+          );
+        });
+      }
+    } catch (err: any) {
+      globalForChats.__kufarHasAutoReplyCol = false;
+      console.warn('[kufarChatsStore] Schema check skipped:', err?.message || err);
+    }
+  })();
+
+  await globalForChats.__kufarAutoReplySchemaPromise;
+  return Boolean(globalForChats.__kufarHasAutoReplyCol);
+}
+
 function formatDateForDb(dateInput?: string): string {
   const d = dateInput ? new Date(dateInput) : new Date();
   if (Number.isNaN(d.getTime())) {
@@ -121,13 +191,16 @@ export async function listKufarChats(): Promise<KufarChat[]> {
     });
   }
 
+  const hasAutoReplyCol = await ensureKufarAutoReplySchema();
+  const selectAutoReply = hasAutoReplyCol ? ', auto_reply_sent' : '';
+
   const rows = await query<KufarChat>(
     `SELECT id, kufar_ad_id, ad_title, client_name, client_phone,
-            last_message, last_message_date, status, created_at
+            last_message, last_message_date, status${selectAutoReply}, created_at
      FROM kufar_chats
      ORDER BY COALESCE(last_message_date, created_at) DESC, created_at DESC`
   );
-  return rows;
+  return rows.map(normalizeChatRow);
 }
 
 export async function getKufarChatWithMessages(
@@ -164,19 +237,23 @@ export async function getKufarChatWithMessages(
         };
       }
     }
-    return { chat, messages, matchedProperty };
+    return { chat: normalizeChatRow(chat), messages, matchedProperty };
   }
 
-  const chat = await queryOne<KufarChat>(
+  const hasAutoReplyCol = await ensureKufarAutoReplySchema();
+  const selectAutoReply = hasAutoReplyCol ? ', auto_reply_sent' : '';
+
+  const rawChat = await queryOne<KufarChat>(
     `SELECT id, kufar_ad_id, ad_title, client_name, client_phone,
-            last_message, last_message_date, status, created_at
+            last_message, last_message_date, status${selectAutoReply}, created_at
      FROM kufar_chats
      WHERE id = ?
      LIMIT 1`,
     [chatId]
   );
 
-  if (!chat) return null;
+  if (!rawChat) return null;
+  const chat = normalizeChatRow(rawChat);
 
   const messages = await query<KufarMessage>(
     `SELECT id, chat_id, sender, text, created_at
@@ -201,63 +278,130 @@ export async function getKufarChatWithMessages(
   return { chat, messages, matchedProperty };
 }
 
+export interface ReplyToKufarChatOptions {
+  sender?: 'agent' | 'system';
+  isAutoReply?: boolean;
+  externalMessageId?: string;
+}
+
+export interface ReplyToKufarChatResult {
+  chat: KufarChat;
+  message: KufarMessage | null;
+  skipped?: boolean;
+  alreadySent?: boolean;
+}
+
 export async function replyToKufarChat(
   chatId: string,
-  text: string
-): Promise<{ chat: KufarChat; message: KufarMessage } | null> {
+  text: string,
+  options: ReplyToKufarChatOptions = {}
+): Promise<ReplyToKufarChatResult | null> {
   const cleanText = text.trim();
   if (!cleanText) return null;
 
+  const sender: 'agent' | 'system' = options.sender === 'system' ? 'system' : 'agent';
+  const isAutoReply = Boolean(options.isAutoReply || sender === 'system');
   const nowIso = new Date().toISOString();
-  const msgId = `kmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const msgId =
+    options.externalMessageId?.trim() ||
+    `kmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   if (isDbMockMode()) {
     const store = getMemoryStore();
     const chatIdx = store.chats.findIndex((c) => c.id === chatId);
     if (chatIdx === -1) return null;
 
+    if (isAutoReply && store.chats[chatIdx].auto_reply_sent) {
+      return {
+        chat: normalizeChatRow(store.chats[chatIdx]),
+        message: null,
+        skipped: true,
+        alreadySent: true,
+      };
+    }
+
     const msg: KufarMessage = {
       id: msgId,
       chat_id: chatId,
-      sender: 'agent',
+      sender,
       text: cleanText,
       created_at: nowIso,
     };
-    store.messages.push(msg);
+
+    const alreadyStored = store.messages.find((m) => m.id === msgId);
+    if (!alreadyStored) {
+      store.messages.push(msg);
+    }
 
     const updatedChat: KufarChat = {
       ...store.chats[chatIdx],
       last_message: cleanText,
       last_message_date: nowIso,
       status: store.chats[chatIdx].status === 'new' ? 'active' : store.chats[chatIdx].status,
+      auto_reply_sent: isAutoReply ? true : Boolean(store.chats[chatIdx].auto_reply_sent),
     };
     store.chats[chatIdx] = updatedChat;
 
-    return { chat: updatedChat, message: msg };
+    return { chat: updatedChat, message: alreadyStored || msg };
   }
 
-  const existing = await queryOne<KufarChat>(
+  const hasAutoReplyCol = await ensureKufarAutoReplySchema();
+
+  const existingRaw = await queryOne<KufarChat>(
     'SELECT * FROM kufar_chats WHERE id = ? LIMIT 1',
     [chatId]
   );
-  if (!existing) return null;
+  if (!existingRaw) return null;
+  const existing = normalizeChatRow(existingRaw);
+
+  if (isAutoReply && existing.auto_reply_sent) {
+    return {
+      chat: existing,
+      message: null,
+      skipped: true,
+      alreadySent: true,
+    };
+  }
 
   const dbNow = formatDateForDb(nowIso);
 
-  await execute(
-    `INSERT INTO kufar_messages (id, chat_id, sender, text, created_at)
-     VALUES (?, ?, 'agent', ?, ?)`,
-    [msgId, chatId, cleanText, dbNow]
-  );
+  if (isAutoReply && hasAutoReplyCol) {
+    const updateRes = await execute(
+      `UPDATE kufar_chats
+       SET last_message = ?,
+           last_message_date = ?,
+           status = CASE WHEN status = 'new' THEN 'active' ELSE status END,
+           auto_reply_sent = TRUE
+       WHERE id = ? AND COALESCE(auto_reply_sent, FALSE) = FALSE`,
+      [cleanText, nowIso, chatId]
+    );
+
+    if (updateRes.affectedRows === 0) {
+      return {
+        chat: { ...existing, auto_reply_sent: true },
+        message: null,
+        skipped: true,
+        alreadySent: true,
+      };
+    }
+  } else {
+    await execute(
+      `UPDATE kufar_chats
+       SET last_message = ?,
+           last_message_date = ?,
+           status = CASE WHEN status = 'new' THEN 'active' ELSE status END
+       WHERE id = ?`,
+      [cleanText, nowIso, chatId]
+    );
+  }
 
   await execute(
-    `UPDATE kufar_chats
-     SET last_message = ?, last_message_date = ?, status = CASE WHEN status = 'new' THEN 'active' ELSE status END
-     WHERE id = ?`,
-    [cleanText, nowIso, chatId]
+    `INSERT IGNORE INTO kufar_messages (id, chat_id, sender, text, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    [msgId, chatId, sender, cleanText, dbNow]
   );
 
-  const updatedChat = await queryOne<KufarChat>(
+  const updatedChatRaw = await queryOne<KufarChat>(
     'SELECT * FROM kufar_chats WHERE id = ? LIMIT 1',
     [chatId]
   );
@@ -267,8 +411,22 @@ export async function replyToKufarChat(
   );
 
   return {
-    chat: updatedChat || { ...existing, last_message: cleanText, last_message_date: nowIso, status: 'active' },
-    message: createdMsg || { id: msgId, chat_id: chatId, sender: 'agent', text: cleanText, created_at: nowIso },
+    chat: updatedChatRaw
+      ? normalizeChatRow(updatedChatRaw)
+      : {
+          ...existing,
+          last_message: cleanText,
+          last_message_date: nowIso,
+          status: existing.status === 'new' ? 'active' : existing.status,
+          auto_reply_sent: isAutoReply ? true : existing.auto_reply_sent,
+        },
+    message: createdMsg || {
+      id: msgId,
+      chat_id: chatId,
+      sender,
+      text: cleanText,
+      created_at: nowIso,
+    },
   };
 }
 
@@ -280,7 +438,7 @@ export interface SyncKufarPayload {
   clientName?: string;
   clientPhone?: string;
   client_phone?: string;
-  sender?: 'client' | 'agent';
+  sender?: 'client' | 'agent' | 'system';
   text: string;
   createdAt?: string;
   externalMessageId?: string;
@@ -291,9 +449,15 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
   message: KufarMessage;
   createdChat: boolean;
   duplicated: boolean;
+  shouldAutoReply: boolean;
 }> {
   const cleanText = String(payload.text || '').trim();
-  const sender: 'client' | 'agent' = payload.sender === 'agent' ? 'agent' : 'client';
+  const sender: 'client' | 'agent' | 'system' =
+    payload.sender === 'agent'
+      ? 'agent'
+      : payload.sender === 'system'
+        ? 'system'
+        : 'client';
   const adId = payload.kufarAdId || extractKufarAdId(payload.adUrl || '') || extractKufarAdId(cleanText);
   const rawProvidedPhone = (payload.client_phone ?? payload.clientPhone ?? '').trim();
   const normalizedProvidedPhone = rawProvidedPhone
@@ -326,6 +490,8 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
 
     let createdChat = false;
     let chatId = deterministicChatId;
+    let priorCount = 0;
+    let autoReplyAlreadySent = false;
 
     if (chatIdx === -1) {
       createdChat = true;
@@ -338,23 +504,27 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
         last_message: cleanText,
         last_message_date: nowIso,
         status: sender === 'client' ? 'new' : 'active',
+        auto_reply_sent: false,
         created_at: nowIso,
       };
       store.chats.unshift(newChat);
       chatIdx = 0;
     } else {
       chatId = store.chats[chatIdx].id;
-      const duplicate = store.messages.find(
-        (m) =>
-          m.chat_id === chatId &&
-          (m.id === msgId || (m.sender === sender && m.text === cleanText))
+      autoReplyAlreadySent = Boolean(store.chats[chatIdx].auto_reply_sent);
+      const existingMsgs = store.messages.filter((m) => m.chat_id === chatId);
+      priorCount = existingMsgs.length;
+
+      const duplicate = existingMsgs.find(
+        (m) => m.id === msgId || (m.sender === sender && m.text === cleanText)
       );
       if (duplicate) {
         return {
-          chat: store.chats[chatIdx],
+          chat: normalizeChatRow(store.chats[chatIdx]),
           message: duplicate,
           createdChat: false,
           duplicated: true,
+          shouldAutoReply: false,
         };
       }
 
@@ -378,17 +548,30 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
     };
     store.messages.push(msg);
 
-    return { chat: store.chats[chatIdx], message: msg, createdChat, duplicated: false };
+    const shouldAutoReply =
+      sender === 'client' &&
+      !autoReplyAlreadySent &&
+      (createdChat || priorCount === 0);
+
+    return {
+      chat: normalizeChatRow(store.chats[chatIdx]),
+      message: msg,
+      createdChat,
+      duplicated: false,
+      shouldAutoReply,
+    };
   }
 
   // MySQL path
-  let existingChat = await queryOne<KufarChat>(
+  const hasAutoReplyCol = await ensureKufarAutoReplySchema();
+
+  let existingChatRaw = await queryOne<KufarChat>(
     `SELECT * FROM kufar_chats WHERE id = ? LIMIT 1`,
     [deterministicChatId]
   );
 
-  if (!existingChat && adId) {
-    existingChat = await queryOne<KufarChat>(
+  if (!existingChatRaw && adId) {
+    existingChatRaw = await queryOne<KufarChat>(
       `SELECT * FROM kufar_chats WHERE kufar_ad_id = ? AND LOWER(client_name) = LOWER(?) LIMIT 1`,
       [adId, clientName]
     );
@@ -396,28 +579,52 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
 
   const dbNow = formatDateForDb(nowIso);
   let createdChat = false;
-  const targetChatId = existingChat ? existingChat.id : deterministicChatId;
+  let priorCount = 0;
+  let autoReplyAlreadySent = false;
+  const targetChatId = existingChatRaw ? existingChatRaw.id : deterministicChatId;
 
-  if (!existingChat) {
+  if (!existingChatRaw) {
     createdChat = true;
-    await execute(
-      `INSERT INTO kufar_chats (
-        id, kufar_ad_id, ad_title, client_name, client_phone,
-        last_message, last_message_date, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        targetChatId,
-        adId || null,
-        payload.adTitle || (adId ? `Объявление Kufar #${adId}` : 'Обращение с Kufar'),
-        clientName,
-        extractedPhone || null,
-        cleanText,
-        nowIso,
-        sender === 'client' ? 'new' : 'active',
-        dbNow,
-      ]
-    );
+    if (hasAutoReplyCol) {
+      await execute(
+        `INSERT INTO kufar_chats (
+          id, kufar_ad_id, ad_title, client_name, client_phone,
+          last_message, last_message_date, status, auto_reply_sent, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?)`,
+        [
+          targetChatId,
+          adId || null,
+          payload.adTitle || (adId ? `Объявление Kufar #${adId}` : 'Обращение с Kufar'),
+          clientName,
+          extractedPhone || null,
+          cleanText,
+          nowIso,
+          sender === 'client' ? 'new' : 'active',
+          dbNow,
+        ]
+      );
+    } else {
+      await execute(
+        `INSERT INTO kufar_chats (
+          id, kufar_ad_id, ad_title, client_name, client_phone,
+          last_message, last_message_date, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          targetChatId,
+          adId || null,
+          payload.adTitle || (adId ? `Объявление Kufar #${adId}` : 'Обращение с Kufar'),
+          clientName,
+          extractedPhone || null,
+          cleanText,
+          nowIso,
+          sender === 'client' ? 'new' : 'active',
+          dbNow,
+        ]
+      );
+    }
   } else {
+    autoReplyAlreadySent = Boolean(existingChatRaw.auto_reply_sent);
+
     const duplicate = await queryOne<KufarMessage>(
       `SELECT * FROM kufar_messages
        WHERE chat_id = ? AND (id = ? OR (sender = ? AND text = ?))
@@ -427,12 +634,19 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
 
     if (duplicate) {
       return {
-        chat: existingChat,
+        chat: normalizeChatRow(existingChatRaw),
         message: duplicate,
         createdChat: false,
         duplicated: true,
+        shouldAutoReply: false,
       };
     }
+
+    const countRow = await queryOne<{ cnt: number }>(
+      `SELECT COUNT(*) AS cnt FROM kufar_messages WHERE chat_id = ?`,
+      [targetChatId]
+    );
+    priorCount = Number(countRow?.cnt || 0);
 
     await execute(
       `UPDATE kufar_chats
@@ -461,7 +675,7 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
     [msgId, targetChatId, sender, cleanText, dbNow]
   );
 
-  const finalChat = await queryOne<KufarChat>(
+  const finalChatRaw = await queryOne<KufarChat>(
     'SELECT * FROM kufar_chats WHERE id = ? LIMIT 1',
     [targetChatId]
   );
@@ -470,18 +684,26 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
     [msgId]
   );
 
+  const shouldAutoReply =
+    sender === 'client' &&
+    !autoReplyAlreadySent &&
+    (createdChat || priorCount === 0);
+
   return {
-    chat: finalChat || {
-      id: targetChatId,
-      kufar_ad_id: adId || null,
-      ad_title: payload.adTitle || null,
-      client_name: clientName,
-      client_phone: extractedPhone || null,
-      last_message: cleanText,
-      last_message_date: nowIso,
-      status: sender === 'client' ? 'new' : 'active',
-      created_at: dbNow,
-    },
+    chat: finalChatRaw
+      ? normalizeChatRow(finalChatRaw)
+      : {
+          id: targetChatId,
+          kufar_ad_id: adId || null,
+          ad_title: payload.adTitle || null,
+          client_name: clientName,
+          client_phone: extractedPhone || null,
+          last_message: cleanText,
+          last_message_date: nowIso,
+          status: sender === 'client' ? 'new' : 'active',
+          auto_reply_sent: false,
+          created_at: dbNow,
+        },
     message: finalMsg || {
       id: msgId,
       chat_id: targetChatId,
@@ -491,6 +713,7 @@ export async function syncKufarIncomingMessage(payload: SyncKufarPayload): Promi
     },
     createdChat,
     duplicated: false,
+    shouldAutoReply,
   };
 }
 

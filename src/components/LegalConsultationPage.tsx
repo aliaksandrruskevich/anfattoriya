@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Shield, FileText, CheckCircle2, AlertTriangle, ChevronDown, Scale,
   Building2, FileCheck, Search, Banknote, ShieldCheck, ArrowRight,
@@ -365,6 +366,7 @@ export default function LegalConsultationPage({ activePage, navigateTo, handleAd
                     if (phone) {
                       handleAddLead(name, phone, `Тема: ${topic}`, 'Юрконсультация: Главная форма');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }}
                   className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5"

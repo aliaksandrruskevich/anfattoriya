@@ -1,11 +1,14 @@
 "use client";
 import React, { useState } from 'react';
+import Image from 'next/image';
 import {
   MapPin, Clock, ShieldCheck, Camera, TrendingUp, CheckCircle, Award,
   Phone, Calendar, ArrowRight, UserCheck, FileSpreadsheet, Plus, Minus
 } from 'lucide-react';
 import { PageId } from '../types';
 import { brass, brassLight, paper, displayFont, useFonts, Reveal, CornerFrame, Eyebrow } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
+import { notifySuccess } from '../lib/toast';
 
 interface BesplatnyjVyezdAgentaPageProps {
   activePage?: PageId;
@@ -29,9 +32,10 @@ export default function BesplatnyjVyezdAgentaPage({
     const address = (form.querySelector('[name="address"]') as HTMLInputElement)?.value || '';
     const propType = (form.querySelector('[name="propType"]') as HTMLSelectElement)?.value || '';
     if (phone) {
-      handleAddLead(name, phone, `Адрес: ${address || 'Не указан'}, Тип: ${propType || 'Квартира'}`, 'Бесплатный выезд риэлтера');
+      handleAddLead(name, phone, `Адрес: ${address || 'Не указан'}, Тип: ${propType || 'Квартира'}`, 'Выезд риэлтера на оценку');
       form.reset();
-      alert('Спасибо! Ваш запрос на выезд специалиста принят. Риэлтер свяжется с вами для согласования времени.');
+      scrollToTopAfterSubmit(form);
+      notifySuccess('Спасибо! Ваш запрос на выезд специалиста на оценку принят. Риэлтер свяжется с вами для согласования времени.');
     }
   };
 
@@ -83,8 +87,8 @@ export default function BesplatnyjVyezdAgentaPage({
 
   const faqItems = [
     {
-      q: 'Действительно ли выезд бесплатный?',
-      a: 'Да, выезд аттестованного риэлтера в пределах Минска и до 15 км от МКАД является полностью бесплатным и ни к чему вас не обязывает.'
+      q: 'Сколько стоит оценка при выезде специалиста?',
+      a: 'Выезд аттестованного риэлтера в пределах Минска и до 15 км от МКАД для оценки стоимости объекта предоставляется в рамках бесплатной оценки недвижимости и ни к чему вас не обязывает.'
     },
     {
       q: 'Сколько времени занимает осмотр объекта?',
@@ -104,10 +108,17 @@ export default function BesplatnyjVyezdAgentaPage({
     <div className="animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
       
       {/* ================= HERO BANNER ================= */}
-      <div
-        className="relative min-h-[90vh] flex items-center overflow-hidden"
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=2000')`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      >
+      <div className="relative min-h-[90vh] flex items-center overflow-hidden bg-stone-950">
+        <Image
+          src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=2000"
+          alt="Выезд риэлтера на ваш объект"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/65 to-black/90" />
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-28">
           <div className="max-w-3xl">
@@ -116,7 +127,7 @@ export default function BesplatnyjVyezdAgentaPage({
               className="text-white leading-[1.1] mb-6"
               style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(36px, 6vw, 62px)' }}
             >
-              Бесплатный выезд риэлтера <span style={{ color: brassLight, fontStyle: 'italic' }}>на ваш объект</span>
+              Выезд риэлтера <span style={{ color: brassLight, fontStyle: 'italic' }}>на ваш объект</span>
             </h1>
             <p className="text-white/80 leading-relaxed mb-8 max-w-xl text-[16px] lg:text-[18px]">
               Профессиональный осмотр, фотофиксация, экспресс-оценка по базе реальных сделок БРТИ и персональная стратегия выгодной продажи за 1 визит.
@@ -176,7 +187,7 @@ export default function BesplatnyjVyezdAgentaPage({
               className="text-neutral-900 mb-14"
               style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(30px, 4.5vw, 46px)' }}
             >
-              Что входит в бесплатный выезд специалиста
+              Что входит в выезд специалиста на объект
             </h2>
           </Reveal>
 
@@ -300,7 +311,7 @@ export default function BesplatnyjVyezdAgentaPage({
                   className="w-full py-4 text-stone-950 font-bold text-sm uppercase tracking-wider rounded-lg transition-all hover:brightness-105 shadow-md cursor-pointer"
                   style={{ backgroundColor: brass }}
                 >
-                  Подтвердить бесплатный выезд
+                  Подтвердить выезд специалиста
                 </button>
                 <p className="text-stone-400 text-xs text-center mt-3">
                   Нажимая кнопку, вы соглашаетесь на обработку персональных данных. Конфиденциальность гарантируется.

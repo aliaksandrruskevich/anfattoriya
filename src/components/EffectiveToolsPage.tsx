@@ -1,6 +1,8 @@
 import React from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
 import { Camera, Globe, Target, Smartphone, BarChart3, MapPin, CheckCircle } from 'lucide-react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface EffectiveToolsPageProps {
   activePage: PageId;
@@ -59,7 +61,16 @@ export default function EffectiveToolsPage({ handleAddLead }: EffectiveToolsPage
 
       {/* ГЕРОЙ */}
       <div className="relative min-h-[90vh] flex items-center bg-black overflow-hidden">
-        <img src="/photo/header.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-60" />
+        <Image
+          src="/photo/header.jpg"
+          alt="Инструменты продажи недвижимости"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover opacity-60"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/20" />
         <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${brass}66, transparent)` }} />
 
@@ -75,7 +86,7 @@ export default function EffectiveToolsPage({ handleAddLead }: EffectiveToolsPage
               От профессиональной фотосъёмки до таргетированной рекламы — весь арсенал для быстрой продажи вашего объекта по максимальной цене.
             </p>
 
-            <form onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const n = (f.querySelector('[name="name"]') as HTMLInputElement)?.value || ''; const p = (f.querySelector('[name="phone"]') as HTMLInputElement)?.value || ''; if (p) { handleAddLead(n, p, 'Инструменты', 'Баннер'); f.reset(); } }} className="mt-8 flex flex-wrap items-center gap-3 max-w-2xl">
+            <form onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const n = (f.querySelector('[name="name"]') as HTMLInputElement)?.value || ''; const p = (f.querySelector('[name="phone"]') as HTMLInputElement)?.value || ''; if (p) { handleAddLead(n, p, 'Инструменты', 'Баннер'); f.reset(); scrollToTopAfterSubmit(f); } }} className="mt-8 flex flex-wrap items-center gap-3 max-w-2xl">
               <input name="name" type="text" placeholder="Ваше имя" className="flex-1 min-w-[150px] px-4 py-3.5 bg-white/5 backdrop-blur-sm border border-white/15 text-white placeholder-white/40 focus:outline-none text-sm rounded-lg" />
               <input name="phone" type="tel" required placeholder="Номер телефона *" className="flex-1 min-w-[150px] px-4 py-3.5 bg-white/5 backdrop-blur-sm border border-white/15 text-white placeholder-white/40 focus:outline-none text-sm rounded-lg" />
               <button type="submit" className="px-8 py-3.5 text-black font-semibold rounded-lg text-sm transition-all hover:-translate-y-0.5 whitespace-nowrap" style={{ backgroundColor: brass, boxShadow: '0 8px 24px rgba(184,147,95,0.35)' }}>

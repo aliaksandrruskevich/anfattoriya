@@ -1,10 +1,12 @@
 "use client";
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { Search, Phone, ShieldCheck, Award, MessageSquare, ArrowRight, Star } from 'lucide-react';
 import { PageId, Agent } from '../types';
 import { brass, brassLight, paper, displayFont, useFonts, Reveal, CornerFrame, Eyebrow } from './DesignSystem';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { isRealtorAgent } from '@/lib/agentUtils';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface OurTeamPageProps {
   activePage?: PageId;
@@ -36,6 +38,7 @@ export default function OurTeamPage({
       handleAddLead(name, phone, `Задача: ${task || 'Консультация с риэлтером'}`, 'Наша команда: баннер');
       form.reset();
       setHeroSent(true);
+      scrollToTopAfterSubmit(form);
       setTimeout(() => setHeroSent(false), 5000);
     }
   };
@@ -67,14 +70,17 @@ export default function OurTeamPage({
   return (
     <div className="animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
       {/* ================= HERO ================= */}
-      <div
-        className="relative min-h-[85vh] flex items-center overflow-hidden"
-        style={{
-          backgroundImage: `url('/photo/hero-teamwork.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
+      <div className="relative min-h-[85vh] flex items-center overflow-hidden bg-neutral-950">
+        <Image
+          src="/photo/hero-teamwork.jpg"
+          alt="Команда аттестованных риэлтеров АН Фаттория"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/60 to-black/90" />
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-28">
           <div className="max-w-3xl">
@@ -110,6 +116,7 @@ export default function OurTeamPage({
               />
               <select
                 name="task"
+                aria-label="Тип задачи"
                 className="px-4 py-3.5 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-white/60"
               >
                 <option value="Продажа квартиры" className="text-stone-900">
@@ -166,13 +173,14 @@ export default function OurTeamPage({
 
             {/* Search Input */}
             <div className="relative w-full lg:w-80">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-600" />
               <input
                 type="text"
+                aria-label="Поиск риэлтера по имени"
                 placeholder="Поиск риэлтера по имени..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-stone-100 border border-stone-200 text-sm focus:outline-none focus:border-stone-400 text-stone-900"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-stone-100 border border-stone-200 text-sm focus:outline-none focus:border-stone-400 text-stone-900 placeholder-stone-600"
               />
             </div>
           </div>
@@ -182,6 +190,7 @@ export default function OurTeamPage({
       {/* ================= AGENTS GRID ================= */}
       <div className="py-16 lg:py-24" style={{ backgroundColor: paper }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="sr-only">Список аттестованных риэлтеров</h2>
           {filteredAgents.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-xl border border-stone-200">
               <p className="text-stone-500 text-base">Риэлтеров по выбранным критериям не найдено.</p>
@@ -232,7 +241,7 @@ export default function OurTeamPage({
 
                         <div className="space-y-2 text-xs text-stone-600 border-t border-stone-100 pt-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-stone-400">Телефон:</span>
+                            <span className="text-stone-600">Телефон:</span>
                             <a
                               href={`tel:${agent.phone || '+375 29 638-00-53'}`}
                               onClick={(e) => e.stopPropagation()}
@@ -263,7 +272,7 @@ export default function OurTeamPage({
                             </div>
                           )}
                           <div className="flex items-center justify-between">
-                            <span className="text-stone-400">Аттестация:</span>
+                            <span className="text-stone-600">Аттестация:</span>
                             <span className="font-semibold text-emerald-700 flex items-center gap-1">
                               <ShieldCheck className="w-3.5 h-3.5" /> Минюст РБ
                             </span>
@@ -295,6 +304,7 @@ export default function OurTeamPage({
       {/* ================= GUARANTEE BAR ================= */}
       <div className="bg-white py-16 border-t border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="sr-only">Гарантии агентства</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div className="p-6">
               <div
@@ -303,8 +313,8 @@ export default function OurTeamPage({
               >
                 <Award className="w-6 h-6" />
               </div>
-              <h4 className="text-neutral-900 font-semibold text-base mb-2">100% аттестованные риэлтеры</h4>
-              <p className="text-stone-500 text-xs leading-relaxed">
+              <h3 className="text-neutral-900 font-semibold text-base mb-2">100% аттестованные риэлтеры</h3>
+              <p className="text-stone-600 text-xs leading-relaxed">
                 Все специалисты имеют свидетельства об аттестации Министерства юстиции РБ.
               </p>
             </div>
@@ -316,8 +326,8 @@ export default function OurTeamPage({
               >
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h4 className="text-neutral-900 font-semibold text-base mb-2">Страхование ответственности</h4>
-              <p className="text-stone-500 text-xs leading-relaxed">
+              <h3 className="text-neutral-900 font-semibold text-base mb-2">Страхование ответственности</h3>
+              <p className="text-stone-600 text-xs leading-relaxed">
                 Гражданская ответственность компании застрахована в Белгосстрах.
               </p>
             </div>
@@ -329,8 +339,8 @@ export default function OurTeamPage({
               >
                 <MessageSquare className="w-6 h-6" />
               </div>
-              <h4 className="text-neutral-900 font-semibold text-base mb-2">Персональное ведение сделки</h4>
-              <p className="text-stone-500 text-xs leading-relaxed">
+              <h3 className="text-neutral-900 font-semibold text-base mb-2">Персональное ведение сделки</h3>
+              <p className="text-stone-600 text-xs leading-relaxed">
                 Прямая связь с вашим риэлтером 7 дней в неделю без посредников.
               </p>
             </div>

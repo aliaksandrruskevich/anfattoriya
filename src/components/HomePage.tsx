@@ -8,8 +8,9 @@ import { isRealtorAgent } from '@/lib/agentUtils';
 import {
   Star, Search, MapPin, ArrowRight, ShieldCheck, Scale,
   FileCheck, Home, Clock, Award, Users, TrendingUp, CheckCircle, Phone,
-  Send, MessageCircle, X,
+  Send, MessageCircle, X, Flame, Sparkles,
 } from 'lucide-react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 const heroBgImage = '/photo/999.jpg';
 
@@ -107,7 +108,7 @@ function MiniQuiz({ onSubmit }: { onSubmit: HomePageProps['handleAddLead'] }) {
         </div>
       )}
       {step === 2 && (
-        <form onSubmit={(e) => { e.preventDefault(); onSubmit('', data.phone, `${data.type}, ${data.district}`, 'Мини-квиз'); setStep(3); }}>
+        <form onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; onSubmit('', data.phone, `${data.type}, ${data.district}`, 'Мини-квиз'); setStep(3); scrollToTopAfterSubmit(form); }}>
           <p className="text-stone-900 text-sm mb-4 font-light">Оставьте телефон — пришлём расчёт</p>
           <input
             type="tel"
@@ -115,7 +116,7 @@ function MiniQuiz({ onSubmit }: { onSubmit: HomePageProps['handleAddLead'] }) {
             placeholder="+375 (__) ___-__-__"
             value={data.phone}
             onChange={e => setData({ ...data, phone: e.target.value })}
-            className="w-full px-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-400 text-sm mb-3 focus:outline-none focus:border-purple-500 rounded-xl font-mono"
+            className="w-full px-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-600 text-sm mb-3 focus:outline-none focus:border-purple-500 rounded-xl font-mono"
           />
           <button
             type="submit"
@@ -210,7 +211,11 @@ export default function HomePage({
         <Image
           src={heroBgImage}
           alt="Агентство недвижимости АН Фаттория"
-          fill priority sizes="100vw" quality={80}
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
           className="object-cover object-center filter brightness-[0.78] contrast-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
@@ -258,6 +263,7 @@ export default function HomePage({
                   handleAddLead(name, phone, `Тип: ${type}`, 'Главный баннер');
                   form.reset();
                   setHeroSent(true);
+                  scrollToTopAfterSubmit(form);
                   setTimeout(() => setHeroSent(false), 5000);
                 }
               }}
@@ -280,6 +286,7 @@ export default function HomePage({
               />
               <select
                 name="type"
+                aria-label="Тип недвижимости"
                 className="w-full sm:flex-1 min-w-[150px] px-4 py-3.5 bg-neutral-900/90 sm:bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm focus:outline-none focus:ring-1 focus:border-transparent rounded-xl transition-all cursor-pointer"
               >
                 <option value="" className="text-stone-900">Выберите вариант...</option>
@@ -329,6 +336,41 @@ export default function HomePage({
 
           <main className="min-w-0 space-y-16">
 
+            {/* ЯРКИЙ БАННЕР: 15 ДНЕЙ ТЕСТ-ДРАЙВА */}
+            <Reveal>
+              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500 via-orange-500 to-purple-700 p-6 sm:p-8 text-white shadow-xl shadow-orange-500/20 border border-amber-300/40">
+                <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/15 blur-2xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-2.5 max-w-2xl">
+                    <div className="inline-flex items-center gap-2 bg-black/25 backdrop-blur-sm border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-amber-100">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Специальное предложение · Без обязательств</span>
+                    </div>
+                    <h2
+                      className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5"
+                      style={{ textShadow: '0 2px 10px rgba(0,0,0,0.25)' }}
+                    >
+                      <Flame className="w-7 h-7 text-amber-200 shrink-0" />
+                      <span>🔥 15 дней тест-драйва услуг риэлтера</span>
+                    </h2>
+                    <p className="text-sm sm:text-[15px] text-white/95 leading-relaxed font-normal">
+                      Проверьте эффективность агентства на реальном спросе: оценка по базе БРТИ, реклама на 8+ площадках и первые предложения покупателей за 15 дней.
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('15-dnej-probnogo-perioda' as PageId)}
+                      className="w-full lg:w-auto px-7 py-4 bg-white hover:bg-amber-50 text-neutral-950 font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>Подключить 15 дней тест-драйва</span>
+                      <ArrowRight className="w-4 h-4 text-purple-700" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
             {/* ПОЛОСА ДОВЕРИЯ */}
             <Reveal>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -375,17 +417,17 @@ export default function HomePage({
                       <div className="absolute inset-0 rounded-full" style={{ border: '1px solid #8B5CF655' }} />
                       <div className="absolute inset-3 rounded-full border border-dashed" style={{ borderColor: '#8B5CF633' }} />
                       <div className="relative z-10 text-center">
-                        <div className="text-stone-900 text-[76px] leading-none font-light" style={{ fontFamily: displayFont }}>10</div>
+                        <div className="text-stone-900 text-[76px] leading-none font-light" style={{ fontFamily: displayFont }}>15</div>
                         <div className="text-[18px] tracking-wide text-purple-700">дней</div>
                       </div>
                     </div>
                   </div>
                   <div className="md:col-span-8">
                     <p className="text-stone-600 text-[15px] leading-relaxed mb-6 font-light">
-                      Мы продвигаем Вашу недвижимость на протяжении 10 дней. Вы узнаете максимальную цену квартиры, спрос на Вашу недвижимость, экономите время и получаете сразу выгодные предложения от покупателей.
+                      Мы продвигаем Вашу недвижимость на протяжении 15 дней. Вы узнаете максимальную цену квартиры, спрос на Вашу недвижимость, экономите время и получаете сразу выгодные предложения от покупателей.
                     </p>
                     <button
-                      onClick={() => navigateTo('10-dnej-probnogo-perioda' as PageId)}
+                      onClick={() => navigateTo('15-dnej-probnogo-perioda' as PageId)}
                       className="px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer"
                     >
                       Подробнее
@@ -532,23 +574,25 @@ export default function HomePage({
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                     <div className="md:col-span-5 relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-600" />
                       <input
                         type="text"
+                        aria-label="Поиск по району, улице или метро"
                         placeholder="Район, улица, метро..."
                         value={catalogSearchQuery || ''}
                         onChange={(e) => setCatalogSearchQuery?.(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-400 text-sm focus:outline-none focus:border-purple-500 rounded-xl"
+                        className="w-full pl-10 pr-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-600 text-sm focus:outline-none focus:border-purple-500 rounded-xl"
                       />
                     </div>
                     <div className="md:col-span-4 relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm font-medium">BYN</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-600 text-sm font-medium">BYN</span>
                       <input
                         type="number"
+                        aria-label="Максимальная цена в BYN"
                         placeholder="Макс. цена"
                         value={catalogMaxPrice || ''}
                         onChange={(e) => setCatalogMaxPrice?.(Number(e.target.value))}
-                        className="w-full pl-14 pr-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-400 text-sm focus:outline-none focus:border-purple-500 rounded-xl"
+                        className="w-full pl-14 pr-4 py-3 bg-white border border-stone-300 text-stone-900 placeholder-stone-600 text-sm focus:outline-none focus:border-purple-500 rounded-xl"
                       />
                     </div>
                     <div className="md:col-span-3 flex gap-2">
@@ -678,7 +722,7 @@ export default function HomePage({
                         <p className="text-stone-500 text-xs line-clamp-3 mb-3 font-light">
                           {article?.snippet || ''}
                         </p>
-                        <p className="text-[10px] text-stone-400 uppercase tracking-wider">
+                        <p className="text-[10px] text-stone-600 uppercase tracking-wider">
                           {5 + idx} мин чтения
                         </p>
                       </article>
@@ -707,9 +751,9 @@ export default function HomePage({
                       <CheckCircle className="w-7 h-7 text-purple-700" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-lg font-normal text-stone-900 mb-2" style={{ fontFamily: displayFont }}>
+                      <h2 className="text-lg font-normal text-stone-900 mb-2" style={{ fontFamily: displayFont }}>
                         Служба качества компании
-                      </h3>
+                      </h2>
                       <p className="text-stone-600 text-[15px] leading-relaxed font-light mb-4">
                         Нам очень важно Ваше мнение о качестве работы специалистов. Если у Вас возникли вопросы или Вы бы хотели оставить отзыв — отправьте сообщение в службу качества.
                       </p>
@@ -758,8 +802,8 @@ export default function HomePage({
                           </div>
                         )}
                         <div>
-                          <h4 className="text-stone-900 font-semibold text-sm">{review?.author || 'Клиент'}</h4>
-                          <p className="text-stone-400 text-xs">{review?.role || 'Пользователь'} • {review?.date || '2026'}</p>
+                          <h3 className="text-stone-900 font-semibold text-sm">{review?.author || 'Клиент'}</h3>
+                          <p className="text-stone-600 text-xs">{review?.role || 'Пользователь'} • {review?.date || '2026'}</p>
                         </div>
                       </div>
                     </article>
@@ -801,7 +845,7 @@ export default function HomePage({
                       <div className="relative aspect-[3/4] bg-stone-100 rounded-2xl overflow-hidden mb-3 border border-stone-200 group-hover:border-purple-300 transition-all">
                         <AgentBrandAvatar photo={agent.photo} name={agent.name} size="full" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       </div>
-                      <h4 className="text-stone-900 text-sm font-semibold">{agent.name}</h4>
+                      <h3 className="text-stone-900 text-sm font-semibold">{agent.name}</h3>
                       <p className="text-xs text-purple-700">{agent.role}</p>
                     </div>
                   ))}
@@ -861,6 +905,8 @@ export default function HomePage({
                   <div className="aspect-video overflow-hidden rounded-2xl border border-stone-200">
                     <iframe
                       src="https://yandex.ru/map-widget/v1/?z=14&ol=biz&oid=14167994740"
+                      title="Карта офиса агентства"
+                      loading="lazy"
                       className="w-full h-full"
                       frameBorder="0"
                     />
@@ -896,11 +942,13 @@ export default function HomePage({
                     >
                       <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden">
                         {!brokenDocs[i] ? (
-                          <img
+                          <Image
                             src={doc.src}
                             alt={doc.label}
-                            loading="lazy"
-                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                            fill
+                            sizes="(max-width: 768px) 50vw, 25vw"
+                            quality={80}
+                            className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
                             onError={() => setBrokenDocs((prev) => ({ ...prev, [i]: true }))}
                           />
                         ) : (

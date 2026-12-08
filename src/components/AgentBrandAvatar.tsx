@@ -1,7 +1,7 @@
-"use client";
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { ShieldCheck } from 'lucide-react';
 
 interface AgentBrandAvatarProps {
@@ -10,6 +10,37 @@ interface AgentBrandAvatarProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
   className?: string;
   showBadge?: boolean;
+}
+
+const SIZE_DIMENSIONS: Record<NonNullable<AgentBrandAvatarProps['size']>, { w: number; h: number; sizes: string }> = {
+  xs: { w: 28, h: 28, sizes: '28px' },
+  sm: { w: 40, h: 40, sizes: '40px' },
+  md: { w: 56, h: 56, sizes: '56px' },
+  lg: { w: 80, h: 80, sizes: '80px' },
+  xl: { w: 112, h: 112, sizes: '112px' },
+  '2xl': { w: 144, h: 144, sizes: '144px' },
+  full: { w: 400, h: 500, sizes: '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px' },
+};
+
+const OPTIMIZABLE_HOSTS = new Set([
+  'fattoria.by',
+  'www.fattoria.by',
+  'images.unsplash.com',
+  'unsplash.com',
+  'realt.by',
+  'files.realt.by',
+  'ui-avatars.com',
+  'randomuser.me',
+]);
+
+function canOptimizeImageUrl(src: string): boolean {
+  if (src.startsWith('/')) return true;
+  try {
+    const u = new URL(src);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && OPTIMIZABLE_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export const AgentBrandAvatar: React.FC<AgentBrandAvatarProps> = ({
@@ -21,25 +52,12 @@ export const AgentBrandAvatar: React.FC<AgentBrandAvatarProps> = ({
 }) => {
   const [hasError, setHasError] = useState(false);
 
+  const trimmedPhoto = photo?.trim() || '';
   const isValidPhoto = Boolean(
-    photo && 
-    photo.trim() !== '' && 
-    photo !== 'logo' && 
+    trimmedPhoto !== '' &&
+    trimmedPhoto !== 'logo' &&
     !hasError
   );
-
-  const getInitials = (fullName: string) => {
-    const parts = fullName.trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    if (parts.length === 1 && parts[0].length > 0) {
-      return parts[0].substring(0, 2).toUpperCase();
-    }
-    return 'ФП';
-  };
-
-  const initials = getInitials(name);
 
   const sizeClasses = {
     xs: 'w-7 h-7 text-[10px]',
@@ -51,7 +69,9 @@ export const AgentBrandAvatar: React.FC<AgentBrandAvatarProps> = ({
     full: 'w-full h-full text-4xl',
   };
 
+  const dims = SIZE_DIMENSIONS[size];
   const isSmall = size === 'xs' || size === 'sm';
+  const isOptimizable = isValidPhoto ? canOptimizeImageUrl(trimmedPhoto) : false;
 
   return (
     <div 
@@ -62,9 +82,14 @@ export const AgentBrandAvatar: React.FC<AgentBrandAvatarProps> = ({
       `}
     >
       {isValidPhoto ? (
-        <img
-          src={photo}
+        <Image
+          src={trimmedPhoto}
           alt={name}
+          width={dims.w}
+          height={dims.h}
+          sizes={dims.sizes}
+          quality={80}
+          unoptimized={!isOptimizable}
           onError={() => setHasError(true)}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover object-top"

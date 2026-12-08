@@ -1,11 +1,13 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import {
   Scale, ClipboardCheck, FileSignature, Search, Calculator, FileText, Award,
   Building2, TrendingUp, ShieldCheck, Users, Clock, CheckCircle, Zap,
   ArrowRight, Share2, Bookmark, Phone, Layers,
   MapPin, Home as HomeIcon,
 } from 'lucide-react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 const displayFont = "'Cormorant Garamond', 'Georgia', serif";
 const bodyFont = "'Raleway', system-ui, sans-serif";
@@ -106,8 +108,9 @@ export default function OcenkaPage({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Клиент оценки',
@@ -116,6 +119,7 @@ export default function OcenkaPage({
       `${data.title}: форма`
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setSubmitted(false);
       setFormName('');
@@ -180,10 +184,15 @@ export default function OcenkaPage({
 
       {/* HERO BANNER */}
       <section className="relative overflow-hidden bg-neutral-950 text-white min-h-[520px] lg:min-h-[620px] flex items-end">
-        <img
+        <Image
           src={HERO_PHOTO}
           alt={data.title}
-          className="absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.04]"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center filter brightness-[0.78] contrast-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
 

@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Star, Users, ShieldCheck, Camera, TrendingUp, CheckCircle, XCircle,
@@ -8,6 +9,7 @@ import {
   Building2, Clock, Share2, Bookmark, Phone, Send, MessageCircle, Sparkles,
 } from 'lucide-react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface TrialPeriodPageProps {
   activePage?: PageId;
@@ -73,16 +75,17 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Клиент тест-драйва',
       formPhone.trim(),
-      'Программа: Тест-драйв (10 дней)',
+      'Программа: Тест-драйв (15 дней)',
       'trial-period'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(e.currentTarget);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');
@@ -127,10 +130,15 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
 
       {/* HERO BANNER */}
       <section className="relative overflow-hidden bg-neutral-950 text-white min-h-[520px] lg:min-h-[620px] flex items-end">
-        <img
+        <Image
           src={HERO_PHOTO}
-          alt="Тест-драйв услуг агентства недвижимости"
-          className="absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.04]"
+          alt="Тест-драйв услуг агентства недвижимости — 15 дней"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center filter brightness-[0.78] contrast-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-purple-900/25 rounded-full blur-3xl pointer-events-none" />
@@ -144,7 +152,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
           <div className="max-w-4xl">
             <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/25 text-white px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.25em] mb-6">
               <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>АН «Фаттория» · Тест-драйв 10 дней</span>
+              <span>АН «Фаттория» · Тест-драйв 15 дней</span>
             </div>
 
             <h1
@@ -163,13 +171,13 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
               className="text-[17px] lg:text-[21px] font-light leading-relaxed max-w-3xl mb-8 text-white/90"
               style={{ textShadow: '0 2px 12px rgba(0,0,0,0.8)' }}
             >
-              За 10 дней узнайте реальную цену вашего объекта и получите первые предложения от покупателей — с персональной стратегией, аналитикой рынка и командой экспертов.
+              За 15 дней узнайте реальную цену вашего объекта и получите первые предложения от покупателей — с персональной стратегией, аналитикой рынка и командой экспертов.
             </p>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-6 border-t border-white/20 text-[11px] uppercase tracking-[0.18em] text-white/80">
               <span className="inline-flex items-center gap-2 font-medium">
                 <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                0 руб. до сделки
+                Оплата по результату
               </span>
               <span className="w-1 h-1 rounded-full bg-white/50" />
               <span className="inline-flex items-center gap-2 font-medium">
@@ -273,7 +281,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                       {c.icon}
                     </div>
                     <div>
-                      <h4 className="text-stone-900 font-semibold text-base mb-1">{c.title}</h4>
+                      <h3 className="text-stone-900 font-semibold text-base mb-1">{c.title}</h3>
                       <p className="text-stone-600 text-sm leading-relaxed font-light">{c.desc}</p>
                     </div>
                   </div>
@@ -284,7 +292,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
             {/* 02: ЧТО ВХОДИТ */}
             <section id="included" className="scroll-mt-32 pt-8 border-t border-stone-200">
               <div className="text-[11px] font-bold uppercase tracking-[0.3em] mb-2 text-purple-700">
-                02 · Что входит за 10 дней
+                02 · Что входит за 15 дней
               </div>
               <h2
                 className="text-stone-900 mb-6 font-normal tracking-tight"
@@ -330,7 +338,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                       </div>
                       <span className="text-xs font-bold uppercase tracking-wider text-purple-700">{step.day}</span>
                     </div>
-                    <h4 className="text-stone-900 text-base font-semibold mb-3">{step.title}</h4>
+                    <h3 className="text-stone-900 text-base font-semibold mb-3">{step.title}</h3>
                     <ul className="space-y-2">
                       {step.items.map((it, j) => (
                         <li key={j} className="flex items-center gap-2.5 text-sm text-stone-600 font-light">

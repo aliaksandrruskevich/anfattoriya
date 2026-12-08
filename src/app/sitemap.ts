@@ -32,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/prodazha-pomescheniya',
     '/prodazha-doma-dachi',
     '/prodazha-komnaty-doli',
-    '/10-dnej-probnogo-perioda',
+    '/15-dnej-probnogo-perioda',
     '/obmen-nedvizhimosti',
     '/rieltor',
     // ВНИМАНИЕ: /baza-pokupatelej и /agent-cabinet — внутренние страницы.

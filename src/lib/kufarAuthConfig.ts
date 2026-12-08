@@ -86,3 +86,24 @@ export function getKufarConfigStatus(): KufarConfigStatus {
     hasSyncSecret: Boolean(syncSecret),
   };
 }
+
+/**
+ * Проверяет заголовок x-sync-secret или Authorization: Bearer против KUFAR_SYNC_SECRET.
+ */
+export function verifySyncSecretHeader(request: {
+  headers: { get(name: string): string | null };
+}): boolean {
+  const { syncSecret } = getKufarCredentials();
+  if (!syncSecret) return false;
+
+  const provided =
+    request.headers.get('x-sync-secret') ||
+    request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
+    '';
+
+  const a = Buffer.from(provided.trim(), 'utf8');
+  const b = Buffer.from(syncSecret, 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+

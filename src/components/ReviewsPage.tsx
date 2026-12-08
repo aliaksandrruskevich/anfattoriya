@@ -1,11 +1,13 @@
 "use client";
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { PageId, Review } from '../types';
 import {
   Star, Check, Quote, Building2, ArrowRight, Plus, Minus,
   Bookmark, Share2, User, Calendar, Phone, Sparkles, Award,
   CheckCircle, Send, MessageCircle,
 } from 'lucide-react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ReviewsPageProps {
   activePage: PageId;
@@ -31,8 +33,9 @@ export default function ReviewsPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formEl = e.currentTarget;
     const author = newReviewAuthor.trim();
     const text = newReviewText.trim();
     if (!author || !text || isSubmitting) return;
@@ -54,6 +57,7 @@ export default function ReviewsPage({
       setNewReviewRole('');
       setNewReviewRating(5);
       setNewReviewText('');
+      scrollToTopAfterSubmit(formEl);
       setTimeout(() => {
         setReviewSubmitted(false);
       }, 4000);
@@ -77,10 +81,15 @@ export default function ReviewsPage({
 
       {/* HERO BANNER */}
       <section className="relative overflow-hidden bg-neutral-950 text-white min-h-[520px] lg:min-h-[620px] flex items-end">
-        <img
+        <Image
           src={HERO_PHOTO}
           alt="Отзывы клиентов АН «Фаттория»"
-          className="absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.04]"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center filter brightness-[0.78] contrast-[1.04]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
 
@@ -240,26 +249,25 @@ export default function ReviewsPage({
                         <div className="flex items-center gap-4 min-w-0">
                           {/* Логотип агентства вместо фото клиента */}
                           <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 bg-stone-50 border border-stone-200 overflow-hidden">
-                            <img
+                            <Image
                               src="/logo.svg"
                               alt="АН Фаттория"
+                              width={32}
+                              height={32}
                               className="w-8 h-8 object-contain"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/logo.png';
-                              }}
                             />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="font-semibold text-stone-900 text-base truncate">
+                            <h3 className="font-semibold text-stone-900 text-base truncate">
                               {rev.author}
-                            </h4>
-                            <div className="flex items-center gap-2 text-xs text-stone-500 mt-0.5">
+                            </h3>
+                            <div className="flex items-center gap-2 text-xs text-stone-600 mt-0.5">
                               <Building2 className="w-3 h-3" />
                               <span>{rev.role}</span>
                             </div>
                           </div>
                         </div>
-                        <span className="text-xs text-stone-400 font-mono shrink-0">
+                        <span className="text-xs text-stone-600 font-mono shrink-0">
                           {rev.date}
                         </span>
                       </div>
@@ -284,7 +292,7 @@ export default function ReviewsPage({
                 <div className="py-24 text-center bg-white rounded-3xl border border-stone-200">
                   <Quote className="w-16 h-16 mx-auto mb-4 text-stone-300" />
                   <p className="text-stone-500 text-lg font-light mb-2">Пока нет отзывов</p>
-                  <p className="text-stone-400 text-sm">Станьте первым, кто оставит отзыв о нашей работе</p>
+                  <p className="text-stone-600 text-sm">Станьте первым, кто оставит отзыв о нашей работе</p>
                 </div>
               )}
             </section>
@@ -329,7 +337,7 @@ export default function ReviewsPage({
                         value={newReviewAuthor}
                         onChange={(e) => setNewReviewAuthor(e.target.value)}
                         placeholder="Александр"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-stone-800"
                       />
                     </div>
                     <div>
@@ -341,7 +349,7 @@ export default function ReviewsPage({
                         placeholder="Например: продажа квартиры"
                         value={newReviewRole}
                         onChange={(e) => setNewReviewRole(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-stone-800"
                       />
                     </div>
                   </div>
@@ -379,7 +387,7 @@ export default function ReviewsPage({
                       rows={5}
                       value={newReviewText}
                       onChange={(e) => setNewReviewText(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800 resize-none"
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-600 focus:outline-none focus:border-stone-800 resize-none"
                     />
                   </div>
 
@@ -426,6 +434,7 @@ export default function ReviewsPage({
                   if (phone) {
                     handleAddLead(name, phone, 'Обратная связь (отзывы)', 'otzyvy-klientov');
                     form.reset();
+                    scrollToTopAfterSubmit(form);
                   }
                 }}
                 className="space-y-4"
@@ -434,14 +443,14 @@ export default function ReviewsPage({
                   name="name"
                   type="text"
                   placeholder="Ваше имя"
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs text-stone-900 placeholder-stone-600 focus:outline-none focus:border-stone-800"
                 />
                 <input
                   name="phone"
                   type="tel"
                   required
                   placeholder="+375 (29) 000-00-00"
-                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-xs text-stone-900 placeholder-stone-600 focus:outline-none focus:border-stone-800"
                 />
                 <button
                   type="submit"

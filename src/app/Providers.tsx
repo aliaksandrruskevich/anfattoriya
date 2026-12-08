@@ -9,6 +9,7 @@ import React, {
   useContext,
 } from 'react';
 import { Agent, Property, Lead, Article, Review, Buyer, ColdSeller, CRMTask } from '@/types';
+import { notifySuccess } from '@/lib/toast';
 
 type Currency = 'BYN' | 'USD';
 
@@ -267,7 +268,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newLead),
-    }).catch((err) => console.error('[Providers] Lead save failed:', err));
+    })
+      .then((res) => {
+        if (res.ok) {
+          notifySuccess('Заявка отправлена! Мы свяжемся с вами в ближайшее время.');
+        }
+      })
+      .catch((err) => console.error('[Providers] Lead save failed:', err));
 
     fetch('/api/telegram/send', {
       method: 'POST',

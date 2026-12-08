@@ -23,6 +23,7 @@ import {
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { getAgentUrl, getAgentFullUrl } from '../lib/routes';
 import { getAgentReviews, saveAgentReviews, AgentReview } from '../utils/reviewsManager';
+import { blurActiveElement, scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import { isSamePersonName } from '../lib/agentUtils';
 
 interface AgentProfilePageProps {
@@ -421,8 +422,9 @@ export default function AgentProfilePage({
   const sectionNum = (i: number) => String(i).padStart(2, '0');
   const contactNum = 4;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!clientPhone) return;
     handleAddLead(
       clientName || 'Интересант',
@@ -431,6 +433,7 @@ export default function AgentProfilePage({
       `Страница риэлтера: ${agent.name}`
     );
     setFormSubmitted(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setClientName('');
       setClientPhone('');
@@ -470,6 +473,7 @@ export default function AgentProfilePage({
       saveAgentReviews(agent.id, updated, agent.name);
 
       setReviewSubmitted(true);
+      blurActiveElement();
       setTimeout(() => {
         setReviewSubmitted(false);
         setShowAddReviewModal(false);

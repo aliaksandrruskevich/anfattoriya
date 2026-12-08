@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Phone, PhoneCall, PhoneOff, Mic, MicOff, Sparkles, Bot, User, CheckCircle2, Clock, Calendar, AlertCircle, Plus, Send, RefreshCw, MessageSquare, Shield, Play, Pause, ChevronRight } from 'lucide-react';
 import { Lead, Agent } from '../types';
+import { notifyError, notifySuccess } from '../lib/toast';
 
 interface CallCenterAIModuleProps {
   leads: Lead[];
@@ -18,7 +19,7 @@ const SAMPLE_CALL_SCRIPTS = [
     source: 'Холодная база Kufar',
     intent: 'Продажа 2-комнатной квартиры (Минск-Мир)',
     transcript: '— Алло, здравствуйте! Да, продаю квартиру в Минск-Мире, 2 комнаты, 54 метра, 12 этаж. Хочу $78,000.\n— Подскажите, когда вам удобно принять нашего эксперта для бесплатной оценки?\n— Завтра в 18:00 смогу показать.',
-    agentAssistHints: ['Запросите точный адрес и литер дома', 'Предложите бесплатный выезд эксперта с подарком-экспертизой', 'Уточните наличие обременений или чистую продажу']
+    agentAssistHints: ['Запросите точный адрес и литер дома', 'Предложите выезд эксперта для бесплатной оценки объекта', 'Уточните наличие обременений или чистую продажу']
   },
   {
     name: 'Александр Петрович',
@@ -126,7 +127,7 @@ export default function CallCenterAIModule({
   // Create Lead in 1-click (4.2)
   const handleCreateLeadFromCall = () => {
     if (!formName.trim() || !formPhone.trim()) {
-      alert('Пожалуйста, заполните ФИО и телефон лида.');
+      notifyError('Пожалуйста, заполните ФИО и телефон лида.');
       return;
     }
 
@@ -156,7 +157,7 @@ export default function CallCenterAIModule({
     };
 
     onAddLead(newLead);
-    alert(`Лид "${formName}" успешно добавлен в базу CRM со статусом "${formStatus.toUpperCase()}"!`);
+    notifySuccess(`Лид «${formName}» добавлен в CRM (${formStatus.toUpperCase()})`);
     
     // Reset form
     setFormName('');

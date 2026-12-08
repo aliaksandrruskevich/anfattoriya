@@ -1,11 +1,13 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
 import {
   Building2, Warehouse, Home, Store, ShieldCheck, FileText, Users, Clock,
   CheckCircle, ArrowRight, Camera, Scale, Landmark, ChevronDown, ClipboardCheck,
   ScanSearch, Handshake, Receipt, BadgeCheck, Phone
 } from 'lucide-react';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface Props {
   activePage: PageId;
@@ -90,8 +92,9 @@ export default function KorporativnayaArendaPage({ activePage, navigateTo, handl
 
   const isValidPhone = (value: string) => value.replace(/\D/g, '').length >= 9;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!isValidPhone(phone)) {
       setPhoneError('Укажите корректный номер телефона');
       return;
@@ -107,6 +110,7 @@ export default function KorporativnayaArendaPage({ activePage, navigateTo, handl
     setName('');
     setPhone('');
     setPremType('');
+    scrollToTopAfterSubmit(form);
   };
 
   const scrollToForm = () => {
@@ -147,8 +151,17 @@ export default function KorporativnayaArendaPage({ activePage, navigateTo, handl
     <div className="animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
 
       {/* HERO */}
-      <div className="relative min-h-screen flex items-center"
-        style={{ backgroundImage: `url('/photo/header.jpg')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative min-h-screen flex items-center bg-black overflow-hidden">
+        <Image
+          src="/photo/header.jpg"
+          alt="Корпоративная аренда квартир и офисов"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center"
+        />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.75) 100%)' }}></div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-24">
           <div className="max-w-4xl">
@@ -274,7 +287,7 @@ export default function KorporativnayaArendaPage({ activePage, navigateTo, handl
                   </span>
                   <span style={{ color: brass }}>{step.icon}</span>
                 </div>
-                <h5 className="text-sm font-bold text-neutral-900">{step.title}</h5>
+                <h3 className="text-sm font-bold text-neutral-900">{step.title}</h3>
                 <p className="text-[11px] text-stone-500 leading-relaxed">{step.desc}</p>
                 <p className="text-[10px] font-mono text-stone-400 flex items-center gap-1 pt-1 border-t" style={{ borderColor: `${brass}22` }}>
                   <Clock className="w-3 h-3" /> {step.duration}
@@ -321,8 +334,8 @@ export default function KorporativnayaArendaPage({ activePage, navigateTo, handl
               </div>
             </div>
             <div className="lg:col-span-6 flex flex-col gap-6">
-              <div className="w-full h-[280px] rounded-md overflow-hidden border" style={{ borderColor: `${brass}33` }}>
-                <img src="/photo/header.jpg" alt="" className="w-full h-full object-cover" />
+              <div className="relative w-full h-[280px] rounded-md overflow-hidden border" style={{ borderColor: `${brass}33` }}>
+                <Image src="/photo/header.jpg" alt="Корпоративная аренда в Минске" fill sizes="(max-width: 1024px) 100vw, 50vw" quality={80} className="object-cover" />
               </div>
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-1.5">

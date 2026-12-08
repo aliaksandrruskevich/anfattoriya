@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { escapeHtml, isValidPhone } from '@/lib/sanitize';
+import { getSessionAgent } from '@/lib/auth';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 const globalForTg = globalThis as unknown as {
   __fattoriaTgConfig?: { enabled: boolean; chatId?: string };
@@ -7,10 +9,28 @@ const globalForTg = globalThis as unknown as {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { name, phone, typeOrPrice, formName, date, message, extra } = body || {};
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`tg-send:${ip}`, 15, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Превышен лимит запросов. Повторите через ${rl.retryAfterSec} сек.` },
+        { status: 429 }
+      );
+    }
 
-    if (phone && !isValidPhone(phone) && !message) {
+    const session = await getSessionAgent();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, error: 'Некорректное тело запроса' }, { status: 400 });
+    }
+
+    const { name, phone, typeOrPrice, formName, date, message, extra } = body;
+
+    if (!session) {
+      if (!phone || !isValidPhone(phone)) {
+        return NextResponse.json({ success: false, error: 'Укажите корректный номер телефона' }, { status: 400 });
+      }
+    } else if (phone && !isValidPhone(phone) && !message) {
       return NextResponse.json({ success: false, error: 'Некорректный номер телефона' }, { status: 400 });
     }
 
@@ -31,18 +51,18 @@ export async function POST(req: Request) {
     }
 
     const timeStr = escapeHtml(
-      date || new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' })
+      String(date || new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' })).slice(0, 64)
     );
 
     const text = [
       `🔔 <b>Новая заявка с сайта | ООО «АН Фаттория»</b>`,
       ``,
-      `👤 <b>Имя:</b> ${escapeHtml(name || 'Не указано')}`,
-      `📞 <b>Телефон:</b> <code>${escapeHtml(phone || 'Не указан')}</code>`,
-      `🏷️ <b>Услуга:</b> ${escapeHtml(typeOrPrice || 'Консультация')}`,
-      `📍 <b>Источник:</b> ${escapeHtml(formName || 'Сайт')}`,
-      extra ? `📋 <b>Детали:</b> ${escapeHtml(extra)}` : '',
-      message ? `💬 <b>Сообщение:</b> ${escapeHtml(message)}` : '',
+      `👤 <b>Имя:</b> ${escapeHtml(String(name || 'Не указано').slice(0, 120))}`,
+      `📞 <b>Телефон:</b> <code>${escapeHtml(String(phone || 'Не указан').slice(0, 40))}</code>`,
+      `🏷️ <b>Услуга:</b> ${escapeHtml(String(typeOrPrice || 'Консультация').slice(0, 300))}`,
+      `📍 <b>Источник:</b> ${escapeHtml(String(formName || 'Сайт').slice(0, 120))}`,
+      extra ? `📋 <b>Детали:</b> ${escapeHtml(String(extra).slice(0, 500))}` : '',
+      message ? `💬 <b>Сообщение:</b> ${escapeHtml(String(message).slice(0, 1500))}` : '',
       `⏱️ <b>Время:</b> ${timeStr}`,
     ]
       .filter(Boolean)

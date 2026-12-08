@@ -1,5 +1,7 @@
 import React from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import { Award, Shield, Star, Users, TrendingUp, Clock, CheckCircle2 } from 'lucide-react';
 
 interface Props { 
@@ -23,8 +25,17 @@ export default function RieltorPage({ activePage, navigateTo, handleAddLead }: P
     <div className="animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
       
       {/* БАННЕР */}
-      <div className="relative min-h-screen flex items-center"
-        style={{ backgroundImage: `url('/photo/rielter.jpg')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative min-h-screen flex items-center bg-black overflow-hidden">
+        <Image
+          src="/photo/rielter.jpg"
+          alt="Аттестованный риэлтер АН Фаттория"
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center"
+        />
         <div className="absolute inset-0 bg-black/40"></div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="max-w-4xl">
@@ -44,7 +55,11 @@ export default function RieltorPage({ activePage, navigateTo, handleAddLead }: P
               const name = (form.querySelector('[name="name"]') as HTMLInputElement)?.value || '';
               const phone = (form.querySelector('[name="phone"]') as HTMLInputElement)?.value || '';
               const type = (form.querySelector('[name="type"]') as HTMLSelectElement)?.value || '';
-              if (phone) { handleAddLead(name, phone, `Услуга: ${type}`, 'Риэлтер: баннер'); form.reset(); }
+              if (phone) {
+                handleAddLead(name, phone, `Услуга: ${type}`, 'Риэлтер: баннер');
+                form.reset();
+                scrollToTopAfterSubmit(form);
+              }
             }} className="mt-8 flex flex-wrap items-center gap-3">
               <input name="name" type="text" placeholder="Ваше имя" className="w-[180px] sm:w-[200px] px-4 py-3 bg-transparent border border-white/40 text-white placeholder-white/60 focus:outline-none focus:ring-1 focus:ring-white/30 text-sm rounded-lg" />
               <input name="phone" type="tel" placeholder="Номер телефона *" className="w-[180px] sm:w-[200px] px-4 py-3 bg-transparent border border-white/40 text-white placeholder-white/60 focus:outline-none focus:ring-1 focus:ring-white/30 text-sm rounded-lg" />
@@ -86,7 +101,7 @@ export default function RieltorPage({ activePage, navigateTo, handleAddLead }: P
           <p className="text-stone-400 text-center text-sm mb-16">Полный цикл сопровождения сделки — от оценки до регистрации</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-0">
             {[
-              { step: '01', title: 'Оценка и консультация', desc: 'Бесплатный выезд на объект. Определение рыночной стоимости на основе реестра сделок БРТИ и НКА. Рекомендации по предпродажной подготовке.' },
+              { step: '01', title: 'Оценка и консультация', desc: 'Выезд на объект для бесплатной оценки. Определение рыночной стоимости на основе реестра сделок БРТИ и НКА. Рекомендации по предпродажной подготовке.' },
               { step: '02', title: 'Маркетинг и показы', desc: 'Профессиональная фотосъёмка, 3D-тур, размещение на 14 площадках. Организация показов и переговоры с покупателями.' },
               { step: '03', title: 'Сделка и регистрация', desc: 'Юридическая проверка, составление договора, организация расчётов, регистрация права собственности. Вы получаете деньги или ключи.' },
             ].map((item, i) => (
@@ -129,7 +144,7 @@ export default function RieltorPage({ activePage, navigateTo, handleAddLead }: P
               <div className="flex flex-col gap-2"><h3 className="text-[16px] font-bold text-[#1a1a1a]">Доверие клиентов</h3><div className="w-full h-px border-b border-dashed border-[#1a1a1a]/30 mb-1"></div><p className="text-[14px] font-normal text-[#444] leading-relaxed">Индивидуальный подход и прозрачные условия.</p></div>
             </div>
             <div className="lg:col-span-6 flex flex-col gap-8">
-              <div className="w-full h-[280px] lg:h-[340px] bg-neutral-200 overflow-hidden"><img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=1200" alt="" className="w-full h-full object-cover" /></div>
+              <div className="relative w-full h-[280px] lg:h-[340px] bg-neutral-200 overflow-hidden"><Image src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=1200" alt="Аттестованный риэлтер АН Фаттория" fill sizes="(max-width: 1024px) 100vw, 50vw" quality={80} className="object-cover" /></div>
               <div className="grid grid-cols-2 gap-8">
                 <div className="flex flex-col gap-2"><h3 className="text-[16px] font-bold text-[#1a1a1a]">Юридическая безопасность</h3><div className="w-full h-px border-b border-dashed border-[#1a1a1a]/30 mb-1"></div><p className="text-[14px] font-normal text-[#444] leading-relaxed">Полный аудит документов и государственная регистрация.</p></div>
                 <div className="flex flex-col gap-2"><h3 className="text-[16px] font-bold text-[#1a1a1a]">Сопровождение сделок</h3><div className="w-full h-px border-b border-dashed border-[#1a1a1a]/30 mb-1"></div><p className="text-[14px] font-normal text-[#444] leading-relaxed">От оценки до регистрации.</p></div>

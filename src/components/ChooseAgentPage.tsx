@@ -103,12 +103,12 @@ export default function ChooseAgentPage({ navigateTo, handleAddLead, agentsList,
               ))}
             </div>
             <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
-              <input type="text" placeholder="Поиск по имени..." value={searchQuery}
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-600" />
+              <input type="text" aria-label="Поиск риэлтера по имени" placeholder="Поиск по имени..." value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
+                className="w-full pl-10 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm placeholder-stone-600 focus:outline-none focus:ring-2 focus:ring-purple-500/20" />
               {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
+                <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-600 hover:text-stone-800">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -119,6 +119,7 @@ export default function ChooseAgentPage({ navigateTo, handleAddLead, agentsList,
 
       {/* КАРТОЧКИ АГЕНТОВ */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <h2 className="sr-only">Список аттестованных специалистов</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredAgents.map((agent) => (
             <div key={agent.id} 
@@ -185,9 +186,9 @@ export default function ChooseAgentPage({ navigateTo, handleAddLead, agentsList,
         </div>
 
         {filteredAgents.length === 0 && (
-          <div className="text-center py-16 text-stone-400">
+          <div className="text-center py-16 text-stone-600">
             <p className="text-sm">Специалистов по заданным критериям не найдено</p>
-            <button onClick={() => { setFilter('all'); setSearchQuery(''); }} className="text-purple-600 text-xs font-bold hover:underline mt-2">Сбросить фильтры</button>
+            <button onClick={() => { setFilter('all'); setSearchQuery(''); }} className="text-purple-700 text-xs font-bold hover:underline mt-2">Сбросить фильтры</button>
           </div>
         )}
       </div>
@@ -195,9 +196,9 @@ export default function ChooseAgentPage({ navigateTo, handleAddLead, agentsList,
       {/* КАК МЫ ОТБИРАЕМ */}
       <div className="bg-stone-50 py-16">
         <div className="max-w-5xl mx-auto px-4">
-          <h3 className="text-center mb-10" style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(24px, 3.5vw, 34px)' }}>
+          <h2 className="text-center mb-10" style={{ fontFamily: displayFont, fontWeight: 400, fontSize: 'clamp(24px, 3.5vw, 34px)' }}>
             Как мы отбираем риэлтеров
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               { icon: <Shield className="w-6 h-6" />, title: 'Аттестация Минюста', desc: 'Каждый специалист имеет действующий аттестат. Никаких случайных людей.' },
@@ -206,8 +207,8 @@ export default function ChooseAgentPage({ navigateTo, handleAddLead, agentsList,
             ].map((item, i) => (
               <div key={i} className="bg-white rounded-2xl p-6 text-center space-y-3 shadow-xs">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">{item.icon}</div>
-                <h4 className="text-sm font-bold text-neutral-900">{item.title}</h4>
-                <p className="text-xs text-stone-500 leading-relaxed">{item.desc}</p>
+                <h3 className="text-sm font-bold text-neutral-900">{item.title}</h3>
+                <p className="text-xs text-stone-600 leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>

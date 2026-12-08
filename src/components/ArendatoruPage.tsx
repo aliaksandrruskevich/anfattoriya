@@ -8,6 +8,7 @@ import {
   Clock, PhoneCall, ArrowRight, Building, FileCheck
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ArendatoruPageProps {
   activePage: PageId;
@@ -23,7 +24,7 @@ export default function ArendatoruPage({ activePage, navigateTo, handleAddLead }
   const [phone, setPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!phone.trim()) return;
     handleAddLead(
@@ -33,6 +34,7 @@ export default function ArendatoruPage({ activePage, navigateTo, handleAddLead }
       'Услуги арендатору'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(e.currentTarget);
   };
 
   return (
@@ -107,7 +109,8 @@ export default function ArendatoruPage({ activePage, navigateTo, handleAddLead }
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">Тип объекта</label>
-                    <select 
+                    <select
+                      aria-label="Тип объекта"
                       value={propertyType}
                       onChange={(e) => setPropertyType(e.target.value)}
                       className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm text-neutral-900 focus:outline-none focus:border-purple-600"
@@ -121,7 +124,8 @@ export default function ArendatoruPage({ activePage, navigateTo, handleAddLead }
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">Бюджет в месяц</label>
-                    <select 
+                    <select
+                      aria-label="Бюджет в месяц"
                       value={budget}
                       onChange={(e) => setBudget(e.target.value)}
                       className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm text-neutral-900 focus:outline-none focus:border-purple-600"
@@ -134,7 +138,8 @@ export default function ArendatoruPage({ activePage, navigateTo, handleAddLead }
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">Локация</label>
-                    <select 
+                    <select
+                      aria-label="Локация"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                       className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm text-neutral-900 focus:outline-none focus:border-purple-600"

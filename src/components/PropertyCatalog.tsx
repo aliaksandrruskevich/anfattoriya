@@ -211,16 +211,17 @@ export default function PropertyCatalog({
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-xs">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-4 relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-neutral-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-neutral-600">
               <Search className="w-4 h-4" />
             </span>
             <input
               id="catalog-search"
               type="text"
+              aria-label="Поиск по району, улице, описанию"
               placeholder="Поиск по району, улице, описанию..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs font-semibold pl-10 pr-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-stone-50 border border-stone-200 text-neutral-900"
+              className="w-full text-xs font-semibold pl-10 pr-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-stone-50 border border-stone-200 text-neutral-900 placeholder-neutral-600"
             />
           </div>
 
@@ -248,7 +249,7 @@ export default function PropertyCatalog({
           </div>
 
           <div className="lg:col-span-3">
-            <div className="flex justify-between items-center text-[10px] uppercase font-bold text-neutral-500 mb-1">
+            <div className="flex justify-between items-center text-[10px] uppercase font-bold text-neutral-600 mb-1">
               <span>Макс. цена:</span>
               <span className="font-mono text-neutral-800 text-xs">
                 {currency === 'USD'
@@ -259,6 +260,7 @@ export default function PropertyCatalog({
             <input
               id="catalog-price-slider"
               type="range"
+              aria-label="Максимальная цена"
               min="30000"
               max="400000"
               step="5000"
@@ -310,6 +312,8 @@ export default function PropertyCatalog({
                   </div>
 
                   <button
+                    type="button"
+                    aria-label={isFavorited ? 'Убрать из избранного' : 'Добавить в избранное'}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleFavorite(p.id);
@@ -317,7 +321,7 @@ export default function PropertyCatalog({
                     className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md transition-all z-20 ${
                       isFavorited
                         ? 'bg-rose-50 text-rose-600'
-                        : 'bg-white/80 hover:bg-white text-neutral-500 hover:text-rose-600'
+                        : 'bg-white/80 hover:bg-white text-neutral-600 hover:text-rose-600'
                     }`}
                   >
                     <Heart className={`w-3.5 h-3.5 ${isFavorited ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -327,15 +331,15 @@ export default function PropertyCatalog({
                 {/* Инфо */}
                 <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                   <div>
-                    <h3 className="text-[11px] text-neutral-400 font-medium leading-normal tracking-wide truncate">
+                    <p className="text-[11px] text-neutral-600 font-medium leading-normal tracking-wide truncate">
                       {p.address}
-                    </h3>
-                    <h4 className="text-sm font-bold text-neutral-900 mt-1 line-clamp-2 leading-tight">{p.title}</h4>
+                    </p>
+                    <h2 className="text-sm font-bold text-neutral-900 mt-1 line-clamp-2 leading-tight">{p.title}</h2>
 
                     <div className="text-base font-extrabold text-neutral-950 font-mono mt-2 flex items-baseline gap-2 flex-wrap">
                       {renderPrice(p)}
                       {(p.priceBYN || 0) > 0 && (p.priceUSD || 0) > 0 && (
-                        <span className="text-[10px] text-neutral-400 font-semibold font-sans">
+                        <span className="text-[10px] text-neutral-600 font-semibold font-sans">
                           {currency === 'USD'
                             ? `≈ ${(p.priceBYN || 0).toLocaleString()} BYN`
                             : `≈ $${(p.priceUSD || 0).toLocaleString()}`}
@@ -399,7 +403,7 @@ export default function PropertyCatalog({
 
           {filteredProperties.length === 0 && (
             <div className="text-center py-12 bg-neutral-50 rounded-xl">
-              <p className="text-neutral-400 text-xs font-semibold">
+              <p className="text-neutral-600 text-xs font-semibold">
                 Объектов недвижимости под заданные критерии не найдено
               </p>
               <button

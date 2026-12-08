@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, ShieldCheck, TrendingUp, CheckCircle, PhoneCall, Clock } from 'lucide-react';
+import { blurActiveElement } from '../lib/scrollUtils';
 
 interface TimedLeadModalProps {
   onAddLead: (name: string, phone: string, extra: string, source: string) => void;
@@ -44,12 +45,13 @@ export default function TimedLeadModal({ onAddLead }: TimedLeadModalProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!phone.trim()) return;
 
     const extra = `Тип: ${propertyType}${district ? `, Район: ${district}` : ''}`;
     onAddLead(name.trim() || 'Посетитель сайта', phone.trim(), extra, 'Всплывающее окно 40 сек (Выгодная продажа)');
+    blurActiveElement(e.currentTarget);
     setIsSubmitted(true);
 
     setTimeout(() => {
@@ -132,7 +134,7 @@ export default function TimedLeadModal({ onAddLead }: TimedLeadModalProps) {
               </div>
               <div className="bg-white/5 border border-white/10 rounded-lg p-1.5 flex flex-col items-center text-center gap-0.5">
                 <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="text-stone-300 font-medium leading-tight">10 дней тест</span>
+                <span className="text-stone-300 font-medium leading-tight">15 дней тест</span>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-lg p-1.5 flex flex-col items-center text-center gap-0.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />

@@ -23,6 +23,7 @@ import {
   extractBelarusPhone,
   findMatchingPropertyForKufar,
 } from '../lib/kufarUtils';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface KufarChatsWorkspaceProps {
   loggedInAgent: Agent | null;
@@ -94,7 +95,8 @@ export default function KufarChatsWorkspace({
   } | null>(null);
   const [syncingKufar, setSyncingKufar] = useState<boolean>(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const submitButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -189,7 +191,10 @@ export default function KufarChatsWorkspace({
   }, [selectedChatId, fetchChatMessages]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages]);
 
   const selectedChat = useMemo(
@@ -285,8 +290,9 @@ export default function KufarChatsWorkspace({
     return 'https://fattoria.by/catalog';
   }, [matchedProperty, selectedChat]);
 
-  const handleSendReply = async (e?: React.FormEvent) => {
+  const handleSendReply = async (e?: React.FormEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
+    const formEl = e?.currentTarget || null;
     if (!selectedChat || !replyText.trim() || sendingReply) return;
 
     const textToSend = replyText.trim();
@@ -318,6 +324,7 @@ export default function KufarChatsWorkspace({
           return updated;
         });
         setReplyText('');
+        scrollToTopAfterSubmit(submitButtonRef.current || formEl);
         if (data?.deliveredToKufar) {
           showToast('Ответ сохранён в CRM и отправлен клиенту на Kufar');
         }
@@ -754,7 +761,10 @@ export default function KufarChatsWorkspace({
               </div>
 
               {/* Центр: История сообщений */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-stone-50/50 custom-scrollbar">
+              <div
+                ref={messagesContainerRef}
+                className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-stone-50/50 custom-scrollbar"
+              >
                 {loadingMessages && messages.length === 0 ? (
                   <div className="h-full flex items-center justify-center text-xs text-stone-400">
                     Загрузка сообщений...
@@ -765,39 +775,50 @@ export default function KufarChatsWorkspace({
                   </div>
                 ) : (
                   messages.map((msg) => {
-                    const isAgent = msg.sender === 'agent';
+                    const isSystem = msg.sender === 'system';
+                    const isOutgoing = msg.sender === 'agent' || isSystem;
                     const phoneInMsg = extractBelarusPhone(msg.text);
 
                     return (
                       <div
                         key={msg.id}
-                        className={`flex flex-col ${isAgent ? 'items-end' : 'items-start'}`}
+                        className={`flex flex-col ${isOutgoing ? 'items-end' : 'items-start'}`}
                       >
                         <div
                           className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-xs text-xs leading-relaxed ${
-                            isAgent
-                              ? 'bg-[#8B5CF6] text-white rounded-br-sm'
-                              : 'bg-white text-stone-900 border border-stone-200 rounded-bl-sm'
+                            isSystem
+                              ? 'bg-stone-800 text-stone-100 border border-stone-700 rounded-br-sm'
+                              : isOutgoing
+                                ? 'bg-[#8B5CF6] text-white rounded-br-sm'
+                                : 'bg-white text-stone-900 border border-stone-200 rounded-bl-sm'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-4 mb-1">
                             <span
                               className={`text-[9px] font-black uppercase tracking-wider ${
-                                isAgent ? 'text-purple-100' : 'text-[#8B5CF6]'
+                                isSystem
+                                  ? 'text-amber-300'
+                                  : isOutgoing
+                                    ? 'text-purple-100'
+                                    : 'text-[#8B5CF6]'
                               }`}
                             >
-                              {isAgent ? 'Менеджер' : selectedChat.client_name}
+                              {isSystem ? 'Автоответ CRM' : isOutgoing ? 'Менеджер' : selectedChat.client_name}
                             </span>
                             <span
                               className={`text-[9px] font-mono ${
-                                isAgent ? 'text-purple-200' : 'text-stone-400'
+                                isSystem
+                                  ? 'text-stone-400'
+                                  : isOutgoing
+                                    ? 'text-purple-200'
+                                    : 'text-stone-400'
                               }`}
                             >
                               {formatMessageTime(msg.created_at)}
                             </span>
                           </div>
                           <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-                          {!isAgent && phoneInMsg && (
+                          {!isOutgoing && phoneInMsg && (
                             <div className="mt-2 pt-1.5 border-t border-stone-100 text-[10px] font-bold text-emerald-700 flex items-center gap-1">
                               <Phone className="w-3 h-3" />
                               Найден телефон: <span className="font-mono">{phoneInMsg}</span>
@@ -808,7 +829,6 @@ export default function KufarChatsWorkspace({
                     );
                   })
                 )}
-                <div ref={messagesEndRef} />
               </div>
 
               {/* Низ: Поле ввода для ответа */}
@@ -830,6 +850,7 @@ export default function KufarChatsWorkspace({
                   className="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 placeholder-stone-400 focus:bg-white focus:border-[#8B5CF6] outline-none resize-none transition-all"
                 />
                 <button
+                  ref={submitButtonRef}
                   type="submit"
                   disabled={!replyText.trim() || sendingReply}
                   className="px-4 py-3 rounded-xl bg-[#8B5CF6] hover:bg-purple-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider inline-flex items-center gap-2 transition-all cursor-pointer shadow-sm shrink-0"

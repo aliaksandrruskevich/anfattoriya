@@ -13,31 +13,100 @@ export function escapeHtml(input: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+function normalizeUriForCheck(uri: string): string {
+  return uri
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    })
+    .replace(/&#([0-9]+);?/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    })
+    .replace(/[\u0000-\u0020\u00A0]+/g, '')
+    .toLowerCase();
+}
+
+export function isSafeHref(href: string | undefined | null): boolean {
+  if (!href) return false;
+  const trimmed = String(href).trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('#') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+    return true;
+  }
+  const normalized = normalizeUriForCheck(trimmed);
+  if (
+    normalized.startsWith('javascript:') ||
+    normalized.startsWith('vbscript:') ||
+    normalized.startsWith('data:')
+  ) {
+    return false;
+  }
+  return (
+    normalized.startsWith('http://') ||
+    normalized.startsWith('https://') ||
+    normalized.startsWith('mailto:') ||
+    normalized.startsWith('tel:') ||
+    normalized.startsWith('viber:')
+  );
+}
+
 /**
  * Sanitizes rich HTML/Markdown-embedded HTML before passing into rehypeRaw / HTML renderers.
- * Strips dangerous tags (<script>, <iframe>, <object>, <embed>, <style>, <link>, <meta>, <base>),
- * inline event handlers (on*=), and javascript:/vbscript:/data:text/html URIs.
+ * Strips dangerous tags (<script>, <iframe>, <object>, <embed>, <svg>, <math>, <style>, etc.),
+ * inline event handlers (on*=), dangerous style directives, and javascript:/vbscript:/data: URIs.
  */
 export function sanitizeRichHtml(raw: string | null | undefined): string {
   if (!raw) return '';
   let out = String(raw);
 
-  // Remove dangerous paired tags and their content
-  out = out.replace(
-    /<\s*(script|style|iframe|object|embed|applet|svg|math|form|input|button|textarea|select|link|meta|base)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-    ''
-  );
+  // Strip HTML comments (can hide payloads or break parsers)
+  out = out.replace(/<!--[\s\S]*?-->/g, '');
+
+  // Remove dangerous paired tags and their content (repeat pass for nested payloads)
+  for (let i = 0; i < 2; i++) {
+    out = out.replace(
+      /<\s*(script|style|iframe|object|embed|applet|svg|math|template|noscript|form|input|button|textarea|select|link|meta|base)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      ''
+    );
+  }
   // Remove self-closing / unclosed dangerous tags
   out = out.replace(
-    /<\s*(script|style|iframe|object|embed|applet|link|meta|base|form|input|button|textarea|select)[^>]*\/?\s*>/gi,
+    /<\s*\/?\s*(script|style|iframe|object|embed|applet|svg|math|template|noscript|link|meta|base|form|input|button|textarea|select)\b[^>]*>/gi,
     ''
   );
-  // Remove inline event handlers (onclick=, onerror=, onload=, etc.)
-  out = out.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  // Neutralize javascript:, vbscript:, data: URIs inside href/src/action/xlink:href
+  // Remove inline event handlers (onclick=, onerror=, onload=, etc.) and srcdoc / formaction
+  out = out.replace(/\s+(?:on[a-z0-9_-]+|srcdoc|formaction)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+  // Strip dangerous CSS style attributes (expression(), url(), javascript:, -moz-binding, @import)
   out = out.replace(
-    /\b(href|src|action|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^']*'|[^\s>]*javascript:[^\s>]*)/gi,
-    '$1="#"'
+    /\s+style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    (full, dVal, sVal) => {
+      const val = String(dVal ?? sVal ?? '').toLowerCase();
+      if (/(expression|javascript:|vbscript:|url\s*\(|-moz-binding|@import)/i.test(val)) {
+        return '';
+      }
+      return full;
+    }
+  );
+
+  // Neutralize dangerous URIs (including whitespace/entity obfuscated javascript:/vbscript:/data:)
+  out = out.replace(
+    /\b(href|src|action|xlink:href|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (full, attr, dVal, sVal, uVal) => {
+      const val = String(dVal ?? sVal ?? uVal ?? '');
+      const norm = normalizeUriForCheck(val);
+      if (
+        norm.startsWith('javascript:') ||
+        norm.startsWith('vbscript:') ||
+        norm.startsWith('data:text/html') ||
+        norm.startsWith('data:image/svg') ||
+        norm.startsWith('data:application/')
+      ) {
+        return `${attr}="#"`;
+      }
+      return full;
+    }
   );
 
   return out;

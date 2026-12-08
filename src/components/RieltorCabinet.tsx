@@ -11,6 +11,8 @@ import {
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { checkMatch, findMatches, MatchResult } from '../utils/matchEngine';
 import { isSamePersonName } from '@/lib/agentUtils';
+import { notifyError, notifySuccess } from '@/lib/toast';
+import { scrollToTopAfterSubmit } from '@/lib/scrollUtils';
 
 interface RieltorCabinetProps {
   loggedInAgent: Agent;
@@ -97,10 +99,10 @@ export const RieltorCabinet: React.FC<RieltorCabinetProps> = ({
     window.location.href = `/object/${property.slug || property.id}`;
   };
 
-  const handleSaveBuyer = (e: React.FormEvent) => {
+  const handleSaveBuyer = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!buyerName.trim() || !buyerPhone.trim()) {
-      alert('Пожалуйста, укажите имя и телефон покупателя');
+      notifyError('Пожалуйста, укажите имя и телефон покупателя');
       return;
     }
 
@@ -147,6 +149,8 @@ export const RieltorCabinet: React.FC<RieltorCabinetProps> = ({
     setBuyerName('');
     setBuyerPhone('+375 ');
     setBuyerPreferences('');
+    notifySuccess('Покупатель успешно сохранён в базу');
+    scrollToTopAfterSubmit(e.currentTarget);
 
     const newMatchesForAgent = myObjects.map(obj => checkMatch(newBuyer, obj)).filter(m => m.score >= 70);
     if (newMatchesForAgent.length > 0) {

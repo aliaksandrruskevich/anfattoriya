@@ -14,6 +14,7 @@ import { isRealtorAgent } from '@/lib/agentUtils';
 import { getAgentUrl } from '@/lib/routes';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import ActiveSalePropertiesSection from './ActiveSalePropertiesSection';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ProdazhaNedvizhimostiPageProps {
   activePage?: PageId;
@@ -84,8 +85,9 @@ export default function ProdazhaNedvizhimostiPage({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Продавец недвижимости',
@@ -94,6 +96,7 @@ export default function ProdazhaNedvizhimostiPage({
       'prodazha-nedvizhimosti'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');
@@ -885,7 +888,7 @@ export default function ProdazhaNedvizhimostiPage({
                 </div>
               </div>
               <p className="text-xs text-stone-600 mb-4 font-light leading-relaxed">
-                «Мы на связи ежедневно с 09:00 до 21:00. Готовы выехать на объект для бесплатного осмотра в удобное для вас время.»
+                «Мы на связи ежедневно с 09:00 до 21:00. Готовы выехать на объект для выездной оценки и осмотра в удобное для вас время.»
               </p>
               <div className="space-y-2">
                 <a

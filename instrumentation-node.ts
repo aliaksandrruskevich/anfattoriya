@@ -4,16 +4,16 @@
  * Здесь можно использовать любые Node.js API.
  */
 export async function register() {
-  const { syncRealtToDb } = await import('./src/lib/data-service');
-
   const ONE_HOUR_MS = 60 * 60 * 1000;
-  const INITIAL_DELAY_MS = 5 * 1000;
+  const INITIAL_DELAY_MS =
+    process.env.NODE_ENV === 'production' ? 5 * 1000 : 15 * 1000;
 
   let stopped = false;
   let loopTimer: NodeJS.Timeout | null = null;
 
   async function runSync(label: string): Promise<void> {
     try {
+      const { syncRealtToDb } = await import('./src/lib/data-service');
       console.log(`[Instrumentation] 🔄 ${label}...`);
       const result = await syncRealtToDb();
       if (result.ok) {

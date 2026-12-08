@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Shield, FileCheck, ClipboardList, Key, Search, Banknote, Home,
   Users, Star, Clock, CheckCircle2, ShieldCheck, Scale, AlertCircle,
@@ -445,6 +446,7 @@ export default function CheckTransactionPage({ activePage, navigateTo, handleAdd
                     if (phone) {
                       handleAddLead(name, phone, `Услуга: ${serviceType}`, 'Оформление сделки: Главная форма');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }}
                   className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5"

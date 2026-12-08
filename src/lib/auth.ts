@@ -173,16 +173,15 @@ export async function requireAdminSession(): Promise<
 export function verifySharedSecretHeader(req: Request, envVarName: string): boolean {
   const expected = process.env[envVarName];
   if (!expected || !expected.trim()) {
-    // Allow local dev/sync when secret is explicitly omitted unless strict mode requested
-    return true;
+    return false;
   }
   const provided =
     req.headers.get('x-sync-secret') ||
     req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
     '';
 
-  const a = Buffer.from(provided, 'utf8');
+  const a = Buffer.from(provided.trim(), 'utf8');
   const b = Buffer.from(expected.trim(), 'utf8');
-  if (a.length !== b.length) return false;
+  if (a.length === 0 || a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }

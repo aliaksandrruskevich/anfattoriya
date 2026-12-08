@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Scale, ShieldCheck, CheckCircle, FileCheck2, BadgeCheck,
   ArrowRight, Clock, Award, Users, ChevronDown, MapPin,
@@ -493,6 +494,7 @@ export default function ConsultationCostPage({ activePage, navigateTo, handleAdd
                     if (phone) {
                       handleAddLead(name || 'Интересант', phone, 'Заявка: консультация по стоимости риэлтерских услуг', 'Страница тарифов');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }}
                   className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5"

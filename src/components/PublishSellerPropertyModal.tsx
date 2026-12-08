@@ -4,6 +4,7 @@ import { ColdSeller, Property, Agent } from '../types';
 import { X, Sparkles, Building, MapPin, DollarSign, FileSignature, CheckCircle, ExternalLink, Image, Tag, Eye } from 'lucide-react';
 import { getNbrbRate } from '../utils/exchangeRate';
 import { isRealtorAgent } from '../lib/agentUtils';
+import { notifyError } from '../lib/toast';
 
 interface PublishSellerPropertyModalProps {
   seller: ColdSeller;
@@ -105,11 +106,11 @@ export const PublishSellerPropertyModal: React.FC<PublishSellerPropertyModalProp
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!address.trim()) {
-      alert('Пожалуйста, укажите точный адрес объекта.');
+      notifyError('Пожалуйста, укажите точный адрес объекта.');
       return;
     }
     if (!priceUSD || priceUSD <= 0) {
-      alert('Пожалуйста, укажите стоимость объекта.');
+      notifyError('Пожалуйста, укажите стоимость объекта.');
       return;
     }
 

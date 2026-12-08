@@ -1,6 +1,8 @@
 "use client";
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { PageId } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface PageHeroProps {
   activePage: PageId;
@@ -104,8 +106,15 @@ const PAGE_HERO_CONFIG: Record<string, {
     formSource: 'Корпоративная аренда: Hero-блок'
   },
   '10-dnej-probnogo-perioda': {
-    title: '10 дней тест-драйва услуг',
-    description: 'Бесплатный пробный период. Проверьте качество нашей работы перед подписанием договора.',
+    title: '15 дней тест-драйва услуг',
+    description: 'Пробный период на 15 дней. Проверьте качество нашей работы перед подписанием договора.',
+    bgImage: '/photo/hero-city.jpg',
+    formPlaceholder: 'Например: Квартира на проспекте',
+    formSource: 'Тест-драйв: Hero-блок'
+  },
+  '15-dnej-probnogo-perioda': {
+    title: '15 дней тест-драйва услуг',
+    description: 'Пробный период на 15 дней. Проверьте качество нашей работы перед подписанием договора.',
     bgImage: '/photo/hero-city.jpg',
     formPlaceholder: 'Например: Квартира на проспекте',
     formSource: 'Тест-драйв: Hero-блок'
@@ -308,20 +317,24 @@ export default function PageHero({ activePage, navigateTo, handleAddLead }: Page
       handleAddLead(name, phone, extra || 'Не указано', config.formSource);
       form.reset();
       setSubmitted(true);
+      scrollToTopAfterSubmit(form);
       setTimeout(() => setSubmitted(false), 4000);
     }
   };
 
   return (
     <div className="w-full animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
-      <div 
-        className="relative min-h-[85vh] flex items-center overflow-hidden"
-        style={{
-          backgroundImage: `url('${config.bgImage}')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
+      <div className="relative min-h-[85vh] flex items-center overflow-hidden bg-neutral-950">
+        <Image
+          src={config.bgImage}
+          alt={config.title}
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          quality={80}
+          className="object-cover object-center"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/55 to-black/90" />
         
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-32">

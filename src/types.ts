@@ -182,6 +182,7 @@ export type PageId =
   | 'prodazha-doma-dachi'
   | 'prodazha-komnaty-doli'
   | '10-dnej-probnogo-perioda'
+  | '15-dnej-probnogo-perioda'
   | 'uslugi-arendodatelyu'
   | 'uslugi-arendodatelyu-pomescheniya'
   | 'uslugi-arendatoru'
@@ -418,13 +419,14 @@ export interface KufarChat {
   last_message?: string | null;
   last_message_date?: string | null;
   status: 'new' | 'active' | 'closed' | string;
+  auto_reply_sent?: boolean;
   created_at?: string;
 }
 
 export interface KufarMessage {
   id: string;
   chat_id: string;
-  sender: 'client' | 'agent';
+  sender: 'client' | 'agent' | 'system';
   text: string;
   created_at: string;
 }

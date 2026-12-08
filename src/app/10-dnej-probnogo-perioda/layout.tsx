@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Тест-драйв 10 дней",
-  description: "Бесплатный тест-драйв услуг АН Фаттория.",
+  title: 'Тест-драйв 15 дней',
+  description: 'Программа 15 дней тест-драйва услуг АН Фаттория.',
   alternates: {
-    canonical: "https://fattoria.by/10-dnej-probnogo-perioda",
+    canonical: 'https://fattoria.by/15-dnej-probnogo-perioda',
   },
   openGraph: {
-    title: "Тест-драйв 10 дней",
-    description: "Бесплатный тест-драйв услуг АН Фаттория.",
-    url: "https://fattoria.by/10-dnej-probnogo-perioda",
+    title: 'Тест-драйв 15 дней',
+    description: 'Программа 15 дней тест-драйва услуг АН Фаттория.',
+    url: 'https://fattoria.by/15-dnej-probnogo-perioda',
     siteName: 'АН Фаттория',
     locale: 'ru_RU',
     type: 'website',

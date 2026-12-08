@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { PageId } from '../types';
 import CompanyLogo from './CompanyLogo';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 const PHONE = '+375 29 638-00-53';
 const PHONE_LINK = PHONE.replace(/[^\d+]/g, '');
@@ -119,6 +121,7 @@ export default function Footer({ handleAddLead, pageId: propPageId }: FooterProp
     if (!phone.trim()) return;
     handleAddLead(name.trim(), phone.trim(), formText.title, 'Футер');
     form.reset();
+    scrollToTopAfterSubmit(form);
   };
 
   const scrollToTop = () => {
@@ -129,11 +132,13 @@ export default function Footer({ handleAddLead, pageId: propPageId }: FooterProp
     <footer className="relative w-full overflow-hidden text-white">
       {/* ФОТО НА ВЕСЬ ФУТЕР */}
       <div className="absolute inset-0 z-0">
-        <img
+        <Image
           src="/photo/futer.jpg"
           alt=""
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          loading="lazy"
+          fill
+          sizes="100vw"
+          quality={75}
+          className="object-cover object-center"
         />
         {/* Лёгкое затемнение для читаемости текста */}
         <div className="absolute inset-0 bg-black/50" />
@@ -259,7 +264,7 @@ export default function Footer({ handleAddLead, pageId: propPageId }: FooterProp
 
             {/* Navigation */}
             <div className="lg:col-span-2">
-              <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Навигация</h4>
+              <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">Навигация</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5">
                 {NAV_LINKS.map((link) => (
                   <Link
@@ -276,7 +281,7 @@ export default function Footer({ handleAddLead, pageId: propPageId }: FooterProp
 
             {/* Trust */}
             <div className="space-y-4">
-              <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Гарантии</h4>
+              <h3 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">Гарантии</h3>
               <div className="space-y-3">
                 {[
                   'Аттестованные риэлтеры',
@@ -323,7 +328,7 @@ export default function Footer({ handleAddLead, pageId: propPageId }: FooterProp
 
             <button
               onClick={scrollToTop}
-              className="group flex items-center gap-2 text-[10px] uppercase tracking-[0.15em] text-white/50 hover:text-[#DDD6FE] transition-colors self-start md:self-auto"
+              className="group flex items-center gap-2 text-[10px] uppercase tracking-[0.15em] text-white/75 hover:text-[#DDD6FE] transition-colors self-start md:self-auto"
             >
               Наверх
               <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center group-hover:bg-[#8B5CF6]/30 transition-all">

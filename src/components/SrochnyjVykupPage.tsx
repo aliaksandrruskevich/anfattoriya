@@ -8,6 +8,7 @@ import {
   AlertCircle, PhoneCall, ArrowRight, Building2, Coins
 } from 'lucide-react';
 import { Reveal } from './DesignSystem';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface SrochnyjVykupPageProps {
   activePage: PageId;
@@ -22,8 +23,9 @@ export default function SrochnyjVykupPage({ activePage, navigateTo, handleAddLea
   const [reason, setReason] = useState('Срочно нужны деньги');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!phone.trim()) return;
     handleAddLead(
       name.trim() || 'Клиент срочного выкупа',
@@ -32,6 +34,7 @@ export default function SrochnyjVykupPage({ activePage, navigateTo, handleAddLea
       'Срочный выкуп квартир'
     );
     setSubmitted(true);
+    scrollToTopAfterSubmit(form);
   };
 
   return (

@@ -4,9 +4,19 @@ import { isDbMockMode, queryOne } from '@/lib/db';
 import { getMockStore } from '@/lib/mockStore';
 import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { sanitizeAgentForClient } from '@/lib/sanitize';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`auth-login:${ip}`, 12, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Слишком много попыток входа. Повторите через ${rl.retryAfterSec} сек.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const identifier = String(body?.email || body?.login || '').trim();
     const password = String(body?.password || '').trim();

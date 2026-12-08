@@ -12,7 +12,8 @@ import {
 import { Article, PageId } from '../types';
 import { getArticleFullUrl, resolveArticleFromSlug, getArticleUrl } from '../lib/routes';
 import { ARTICLE_DISCLAIMER } from '../data';
-import { sanitizeRichHtml } from '../lib/sanitize';
+import { sanitizeRichHtml, isSafeHref } from '../lib/sanitize';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 /* ============================================================
    Премиальная дизайн-система журнала недвижимости АН Фаттория
@@ -347,11 +348,14 @@ export default function NewsPage({
             tr: ({ children }) => <tr className="transition-colors hover:bg-stone-50">{children}</tr>,
             th: ({ children }) => <th className="py-3 px-4 text-[11px] font-semibold uppercase tracking-wider text-stone-700">{children}</th>,
             td: ({ children }) => <td className="py-3 px-4 text-[14px] leading-relaxed text-stone-700">{children}</td>,
-            a: ({ children, href }) => (
-              <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4 decoration-1 transition-colors text-purple-700 hover:text-purple-900">
-                {children}
-              </a>
-            ),
+            a: ({ children, href }) => {
+              const safe = isSafeHref(href) ? href : '#';
+              return (
+                <a href={safe} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4 decoration-1 transition-colors text-purple-700 hover:text-purple-900">
+                  {children}
+                </a>
+              );
+            },
           }}
         >
           {sanitizeRichHtml(content)}
@@ -442,6 +446,7 @@ export default function NewsPage({
                       handleAddLead(name, phone, `Тип: ${type}`, 'Баннер статей');
                       form.reset();
                       setBannerSent(true);
+                      scrollToTopAfterSubmit(form);
                       setTimeout(() => setBannerSent(false), 5000);
                     }
                   }}
@@ -449,7 +454,7 @@ export default function NewsPage({
                 >
                   <input name="name" type="text" placeholder="Ваше имя" className="hp-glass px-4 py-3.5 text-white placeholder-white/70 focus:outline-none focus:border-purple-400 transition-colors text-[14px] rounded-xl" />
                   <input name="phone" type="tel" required placeholder="Номер телефона *" className="hp-glass px-4 py-3.5 text-white placeholder-white/70 focus:outline-none focus:border-purple-400 transition-colors text-[14px] rounded-xl" />
-                  <select name="type" className="hp-glass px-4 py-3.5 text-white focus:outline-none focus:border-purple-400 transition-colors text-[14px] rounded-xl appearance-none bg-stone-900/80">
+                  <select name="type" aria-label="Тема вопроса" className="hp-glass px-4 py-3.5 text-white focus:outline-none focus:border-purple-400 transition-colors text-[14px] rounded-xl appearance-none bg-stone-900/80">
                     <option value="Комиссия (от 1.5% до 6%)">Комиссия (от 1.5% до 6%)</option>
                     <option value="Оценка">Оценка недвижимости</option>
                     <option value="Проверка">Юридическая проверка</option>
@@ -482,17 +487,18 @@ export default function NewsPage({
               </div>
 
               <div className="relative w-full lg:w-96">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-600" />
                 <input
                   type="text"
+                  aria-label="Поиск по статьям"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Поиск по статьям, комиссии, темам..."
-                  className="w-full pl-11 pr-10 py-3 bg-white rounded-full border text-[14px] focus:outline-none transition-all focus:border-stone-500 shadow-sm text-stone-900"
+                  className="w-full pl-11 pr-10 py-3 bg-white rounded-full border text-[14px] focus:outline-none transition-all focus:border-stone-500 shadow-sm text-stone-900 placeholder-stone-600"
                   style={{ borderColor: borderLine }}
                 />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 transition-colors">
+                  <button type="button" aria-label="Очистить поиск" onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-600 hover:text-stone-800 transition-colors">
                     <Plus className="w-4 h-4 rotate-45" />
                   </button>
                 )}
@@ -500,7 +506,7 @@ export default function NewsPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3 pt-6 pb-2">
-              <span className="text-[10px] font-medium uppercase tracking-[0.2em] mr-3 text-stone-400">Популярное:</span>
+              <span className="text-[10px] font-medium uppercase tracking-[0.2em] mr-3 text-stone-600">Популярное:</span>
               {QUICK_TAGS.map((t) => (
                 <button
                   key={t.query}
@@ -532,6 +538,7 @@ export default function NewsPage({
               <div className="flex items-center gap-2 text-[12px] text-stone-500">
                 <span>Сортировка:</span>
                 <select
+                  aria-label="Сортировка статей"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
                   className="bg-white border rounded-full px-3 py-1.5 text-stone-900 text-[12px] focus:outline-none shadow-sm cursor-pointer"
@@ -918,12 +925,14 @@ function ArticleLeadForm({ articleTitle, handleAddLead }: { articleTitle: string
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!name || !phone) return;
     handleAddLead(name, phone, `Заявка со статьи: «${articleTitle}»`, `Статья: ${articleTitle}`);
     setSent(true);
     setName(''); setPhone('');
+    scrollToTopAfterSubmit(form);
   };
 
   if (sent) {

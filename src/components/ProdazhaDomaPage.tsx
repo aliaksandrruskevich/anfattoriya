@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Agent, PageId, Property } from '../types';
 import ActiveSalePropertiesSection from './ActiveSalePropertiesSection';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface ProdazhaDomaPageProps {
   activePage?: PageId;
@@ -74,8 +75,9 @@ export default function ProdazhaDomaPage({
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!formPhone.trim()) return;
     handleAddLead(
       formName.trim() || 'Продавец загородной недвижимости',
@@ -84,6 +86,7 @@ export default function ProdazhaDomaPage({
       'prodazha-doma-dachi'
     );
     setLeadSent(true);
+    scrollToTopAfterSubmit(form);
     setTimeout(() => {
       setLeadSent(false);
       setFormName('');

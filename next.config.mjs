@@ -9,12 +9,16 @@ const nextConfig = {
   //   ignoreBuildErrors: true,
   // },
 
+  productionBrowserSourceMaps: true,
+
   experimental: {
-    optimizePackageImports: ['lucide-react', 'date-fns'],
+    optimizePackageImports: ['lucide-react', 'recharts', 'date-fns'],
   },
 
   images: {
     remotePatterns: [
+      { protocol: 'https', hostname: 'fattoria.by' },
+      { protocol: 'https', hostname: '*.fattoria.by' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'realt.by' },
       { protocol: 'http', hostname: 'realt.by' },
@@ -79,12 +83,27 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
+      {
+        source: '/assets/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      // Статические шрифты и изображения в корне /public
+      {
+        source: '/:staticFile(.*\\.woff2|.*\\.woff|.*\\.ttf|.*\\.otf|.*\\.eot|.*\\.webp|.*\\.avif|.*\\.jpg|.*\\.jpeg|.*\\.png|.*\\.gif)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
       // Security headers для всех страниц
       {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          ...(process.env.NODE_ENV === 'production'
+            ? [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]
+            : []),
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
         ],

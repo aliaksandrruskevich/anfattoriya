@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/app/Providers';
 import { PageId, Agent } from '../types';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import {
   Building2, ArrowRight, Check, Phone, Award, ShieldCheck,
   Users, TrendingUp, FileCheck, Star, Plus, Minus, Target,
@@ -558,6 +559,7 @@ export default function AboutPage({ handleAddLead: propHandleAddLead, navigateTo
                     if (phone) {
                       handleAddLead(name, phone, 'Заявка со страницы «О компании»', 'О компании');
                       setFormSent(true);
+                      scrollToTopAfterSubmit(form);
                     }
                   }}
                   className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5"

@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { isRealtorAgent, isSamePersonName } from '@/lib/agentUtils';
+import { blurActiveElement, scrollToTopAfterSubmit } from '../lib/scrollUtils';
+import { notifyError, notifySuccess } from '../lib/toast';
 
 interface BuyersDatabasePageProps {
   activePage: PageId;
@@ -185,10 +187,10 @@ export default function BuyersDatabasePage({
   const [newBuyerPrefs, setNewBuyerPrefs] = useState('');
   const [newBuyerAgent, setNewBuyerAgent] = useState('Белюк Жанна');
 
-  const handleAddBuyerSubmit = (e: React.FormEvent) => {
+  const handleAddBuyerSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newBuyerPhone || newBuyerPhone.trim().length < 7) {
-      alert('Укажите корректный номер телефона покупателя!');
+      notifyError('Укажите корректный номер телефона покупателя!');
       return;
     }
 
@@ -361,7 +363,7 @@ export default function BuyersDatabasePage({
   }, [allBuyers, selectedCity, selectedRooms, locationQuery, currency, minBudget, maxBudget, unlimitedBudget, minArea, selectedFloor, minYear, onlyUrgent, sortBy]);
 
   // Handle Contact Modal Submit
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!contactPhone.trim() || !selectedBuyer) return;
 
@@ -372,6 +374,7 @@ export default function BuyersDatabasePage({
       'База покупателей'
     );
 
+    blurActiveElement(e.currentTarget);
     setContactSubmitted(true);
     setTimeout(() => {
       setContactSubmitted(false);
@@ -1361,7 +1364,7 @@ export default function BuyersDatabasePage({
                                 `Совпадение по запросу №${viewingMatchesBuyer.code} с объектом "${prop.title}" (${prop.address})`,
                                 'База покупателей: Автоподбор'
                               );
-                              alert(`Заявка на показ объекта "${prop.title}" для покупателя №${viewingMatchesBuyer.code} отправлена риэлтеру!`);
+                              notifySuccess(`Заявка на показ объекта «${prop.title}» для покупателя №${viewingMatchesBuyer.code} отправлена риэлтеру!`);
                             }}
                             className="py-2 px-3 bg-stone-900 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1"
                           >

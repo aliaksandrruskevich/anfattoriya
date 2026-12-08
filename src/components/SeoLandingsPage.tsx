@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { PageId, Property } from '../types';
 import { MINSK_DISTRICTS_DATA, DistrictInfo, getDistrictBySlug, matchPropertyToDistrict } from '../data/districtsData';
+import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
 interface SeoLandingsPageProps {
   activePage: PageId;
@@ -120,7 +121,7 @@ export default function SeoLandingsPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleLeadSubmit = (e: React.FormEvent) => {
+  const handleLeadSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!leadPhone.trim()) return;
     handleAddLead(
@@ -130,6 +131,7 @@ export default function SeoLandingsPage({
       `SEO: ${currentDistrict.name}`
     );
     setLeadSubmitted(true);
+    scrollToTopAfterSubmit(e.currentTarget);
     setTimeout(() => {
       setLeadSubmitted(false);
       setLeadName('');
