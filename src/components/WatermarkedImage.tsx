@@ -52,6 +52,7 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
   }[watermarkSize];
 
   const imgSrc = hasError ? fallbackSrc : src;
+  const isExternalRealt = /^https?:\/\/([^/]+\.)?realt\.by\//i.test(imgSrc);
 
   return (
     <div className={`relative overflow-hidden group select-none ${containerClassName}`}>
@@ -62,6 +63,8 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
           fill
           sizes={sizes}
           priority={priority}
+          unoptimized={isExternalRealt}
+          referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className={`object-cover ${className}`}
         />
@@ -73,6 +76,8 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
           height={height || 300}
           sizes={sizes}
           priority={priority}
+          unoptimized={isExternalRealt}
+          referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className={className}
         />

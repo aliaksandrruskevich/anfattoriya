@@ -589,7 +589,15 @@ export default function HomePage({
                         className="group bg-white rounded-3xl overflow-hidden border border-stone-200 hover:shadow-lg hover:border-purple-200 transition-all cursor-pointer hover:-translate-y-1"
                       >
                         <div className="relative h-52 overflow-hidden">
-                          <Image src={property.photo || '/photo/999.jpg'} alt={property.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" />
+                          <Image
+                            src={property.photo || '/photo/999.jpg'}
+                            alt={property.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            unoptimized={/^https?:\/\/([^/]+\.)?realt\.by\//i.test(property.photo || '')}
+                            referrerPolicy="no-referrer"
+                            className="object-cover group-hover:scale-105 transition-transform duration-700"
+                          />
                           <div className="absolute bottom-3 left-3 bg-stone-900/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-xl text-sm" style={{ fontFamily: displayFont, fontWeight: 500 }}>
                             {formatPrice(property.priceBYN || 0)}
                           </div>
@@ -760,7 +768,7 @@ export default function HomePage({
                       </p>
                       <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
                         {review?.avatar ? (
-                          <Image src={review.avatar} alt={review.author} width={40} height={40} sizes="40px" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                          <Image src={review.avatar} alt={review.author} width={40} height={40} sizes="40px" unoptimized={/^https?:\/\/([^/]+\.)?realt\.by\//i.test(review.avatar)} referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover shrink-0" />
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-800 font-bold flex items-center justify-center text-xs shrink-0">
                             {(review?.author || 'К')[0]}

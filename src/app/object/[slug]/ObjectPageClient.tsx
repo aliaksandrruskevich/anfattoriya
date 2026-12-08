@@ -307,6 +307,8 @@ export default function ObjectPageClient({ slug: propsSlug }: ObjectPageClientPr
                       loading="eager"
                       fetchPriority="high"
                       sizes="(max-width: 1024px) 100vw, 66vw"
+                      unoptimized={/^https?:\/\/([^/]+\.)?realt\.by\//i.test(photos[activePhoto] || '')}
+                      referrerPolicy="no-referrer"
                       className="object-cover"
                     />
                   )}
@@ -359,6 +361,8 @@ export default function ObjectPageClient({ slug: propsSlug }: ObjectPageClientPr
                           fill
                           sizes="96px"
                           loading="lazy"
+                          unoptimized={/^https?:\/\/([^/]+\.)?realt\.by\//i.test(ph || '')}
+                          referrerPolicy="no-referrer"
                           className="object-cover"
                         />
                       </button>

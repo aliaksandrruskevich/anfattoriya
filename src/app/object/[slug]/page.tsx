@@ -222,13 +222,14 @@ export default async function ObjectPage({
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug || '').replace(/[»«"']/g, '').trim();
 
+  let property = null;
   try {
-    const property = await getPropertyBySlug(slug);
-    if (!property) {
-      notFound();
-    }
+    property = await getPropertyBySlug(slug);
   } catch (e) {
     console.error('[ObjectPage] Error:', e);
+  }
+
+  if (!property) {
     notFound();
   }
 

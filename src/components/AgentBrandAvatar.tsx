@@ -27,8 +27,6 @@ const OPTIMIZABLE_HOSTS = new Set([
   'www.fattoria.by',
   'images.unsplash.com',
   'unsplash.com',
-  'realt.by',
-  'files.realt.by',
   'ui-avatars.com',
   'randomuser.me',
 ]);

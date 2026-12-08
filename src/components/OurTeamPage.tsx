@@ -78,7 +78,6 @@ export default function OurTeamPage({
           priority
           fetchPriority="high"
           sizes="100vw"
-          quality={80}
           className="object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/60 to-black/90" />
