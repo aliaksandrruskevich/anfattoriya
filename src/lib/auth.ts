@@ -73,12 +73,12 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
   }
 }
 
-export function isAdminRole(agent: Agent | null | undefined): boolean {
+export function isAdminRole(agent: Partial<Agent> | Record<string, any> | null | undefined): boolean {
   if (!agent) return false;
   return Boolean(
     agent.isAdmin ||
-      agent.id === 'admin' ||
-      (agent.email && agent.email.toLowerCase() === 'anfattoriya@gmail.com')
+      String(agent.id || '').trim().toLowerCase() === 'admin' ||
+      String(agent.email || '').trim().toLowerCase() === 'anfattoriya@gmail.com'
   );
 }
 
@@ -98,8 +98,17 @@ async function findActiveAgentById(agentId: string): Promise<Agent | null> {
   if (isDbMockMode()) {
     const store = getMockStore();
     const found = store.agents.find((a) => a.id === agentId);
-    if (!found || !found.isApproved || found.isDismissed) return null;
-    return sanitizeAgentForClient(found);
+    if (!found) return null;
+    const isAdmin = isAdminRole(found);
+    if (!isAdmin && (!found.isApproved || found.isDismissed || found.status === 'dismissed')) {
+      return null;
+    }
+    return sanitizeAgentForClient({
+      ...found,
+      isAdmin: Boolean(found.isAdmin) || isAdmin,
+      isApproved: Boolean(found.isApproved) || isAdmin,
+      hasLeadsAccess: Boolean(found.hasLeadsAccess) || isAdmin,
+    });
   }
 
   const row = await queryOne<any>(
@@ -112,13 +121,17 @@ async function findActiveAgentById(agentId: string): Promise<Agent | null> {
     [agentId]
   );
 
-  if (!row || !row.isApproved || row.isDismissed) return null;
+  if (!row) return null;
+  const isAdmin = isAdminRole(row);
+  if (!isAdmin && (!row.isApproved || row.isDismissed || row.status === 'dismissed')) {
+    return null;
+  }
 
   return sanitizeAgentForClient({
     ...row,
-    isAdmin: Boolean(row.isAdmin),
-    isApproved: Boolean(row.isApproved),
-    hasLeadsAccess: Boolean(row.hasLeadsAccess),
+    isAdmin: Boolean(row.isAdmin) || isAdmin,
+    isApproved: Boolean(row.isApproved) || isAdmin,
+    hasLeadsAccess: Boolean(row.hasLeadsAccess) || isAdmin,
     isDismissed: Boolean(row.isDismissed),
   });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { isDbMockMode, queryOne } from '@/lib/db';
 import { getMockStore } from '@/lib/mockStore';
-import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { createSessionToken, isAdminRole, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { sanitizeAgentForClient } from '@/lib/sanitize';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
@@ -51,7 +51,8 @@ export async function POST(req: Request) {
     if (!agentRow) {
       return NextResponse.json({ error: 'Неверный логин/email или пароль' }, { status: 401 });
     }
-    if (!agentRow.isApproved || agentRow.isDismissed) {
+    const isAdminUser = isAdminRole(agentRow);
+    if (!isAdminUser && (!agentRow.isApproved || agentRow.isDismissed || agentRow.status === 'dismissed')) {
       return NextResponse.json({ error: 'Аккаунт не активен или не одобрен' }, { status: 403 });
     }
     if (!agentRow.password) {
@@ -65,9 +66,9 @@ export async function POST(req: Request) {
 
     const finalAgent = sanitizeAgentForClient({
       ...agentRow,
-      isAdmin: Boolean(agentRow.isAdmin),
-      isApproved: Boolean(agentRow.isApproved),
-      hasLeadsAccess: Boolean(agentRow.hasLeadsAccess),
+      isAdmin: Boolean(agentRow.isAdmin) || isAdminUser,
+      isApproved: Boolean(agentRow.isApproved) || isAdminUser,
+      hasLeadsAccess: Boolean(agentRow.hasLeadsAccess) || isAdminUser,
       isDismissed: Boolean(agentRow.isDismissed),
     });
 

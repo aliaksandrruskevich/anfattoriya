@@ -8,7 +8,7 @@ import { isRealtorAgent } from '@/lib/agentUtils';
 import {
   Star, Search, MapPin, ArrowRight, ShieldCheck, Scale,
   FileCheck, Home, Clock, Award, Users, TrendingUp, CheckCircle, Phone,
-  Send, MessageCircle, X, Flame, Sparkles,
+  Send, MessageCircle, X,
 } from 'lucide-react';
 import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
 
@@ -335,41 +335,6 @@ export default function HomePage({
         <div className="max-w-[1520px] mx-auto px-6 lg:px-12 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-10 xl:gap-14 pt-12 lg:pt-16 pb-20">
 
           <main className="min-w-0 space-y-16">
-
-            {/* ЯРКИЙ БАННЕР: 15 ДНЕЙ ТЕСТ-ДРАЙВА */}
-            <Reveal>
-              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500 via-orange-500 to-purple-700 p-6 sm:p-8 text-white shadow-xl shadow-orange-500/20 border border-amber-300/40">
-                <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/15 blur-2xl pointer-events-none" />
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                  <div className="space-y-2.5 max-w-2xl">
-                    <div className="inline-flex items-center gap-2 bg-black/25 backdrop-blur-sm border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-amber-100">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Специальное предложение · Без обязательств</span>
-                    </div>
-                    <h2
-                      className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5"
-                      style={{ textShadow: '0 2px 10px rgba(0,0,0,0.25)' }}
-                    >
-                      <Flame className="w-7 h-7 text-amber-200 shrink-0" />
-                      <span>🔥 15 дней тест-драйва услуг риэлтера</span>
-                    </h2>
-                    <p className="text-sm sm:text-[15px] text-white/95 leading-relaxed font-normal">
-                      Проверьте эффективность агентства на реальном спросе: оценка по базе БРТИ, реклама на 8+ площадках и первые предложения покупателей за 15 дней.
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('15-dnej-probnogo-perioda' as PageId)}
-                      className="w-full lg:w-auto px-7 py-4 bg-white hover:bg-amber-50 text-neutral-950 font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Подключить 15 дней тест-драйва</span>
-                      <ArrowRight className="w-4 h-4 text-purple-700" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
 
             {/* ПОЛОСА ДОВЕРИЯ */}
             <Reveal>

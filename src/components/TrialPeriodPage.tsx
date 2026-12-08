@@ -119,7 +119,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
   ];
 
   const faqItems = [
-    { q: 'Можно ли отказаться после тест-драйва?', a: 'Да. Вы получаете объективную картину рынка без обязательств. Программа создана, чтобы дать вам полную прозрачность и уверенность перед принятием решения.' },
+    { q: 'Можно ли отказаться после тест-драйва?', a: 'Да. Вы получаете объективную картину рынка и детальную аналитику. Программа создана, чтобы дать вам полную прозрачность и уверенность перед принятием решения.' },
     { q: 'Почему вы можете продать дороже?', a: 'Потому что мы не просто публикуем объявления, а создаём конкуренцию между покупателями. Реальные данные сделок рынка, эксклюзивный маркетинг и тактика переговоров защищают вашу цену.' },
     { q: 'Зачем нужен риэлтер, если есть площадки объявлений?', a: 'Площадки дают просмотры. Эксперт создаёт сделку — превращает холодные просмотры в реальные офферы, отсеивает несерьёзных клиентов и ведёт переговоры до конца.' },
     { q: 'Что входит в премиальную программу?', a: 'Глубокий анализ объекта, премиальная фото- и видеосъёмка, стратегия создания спроса, реклама на 8+ площадках, полное юридическое сопровождение и личный менеджер на всех этапах.' },
@@ -132,7 +132,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
       <section className="relative overflow-hidden bg-neutral-950 text-white min-h-[520px] lg:min-h-[620px] flex items-end">
         <Image
           src={HERO_PHOTO}
-          alt="Тест-драйв услуг агентства недвижимости — 15 дней"
+          alt="15 дней тест-драйва услуг риэлтера"
           fill
           priority
           fetchPriority="high"
@@ -146,13 +146,13 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
         <div className="relative z-10 max-w-[1440px] mx-auto px-6 lg:px-12 pt-32 pb-20 lg:pb-28 w-full">
           <div className="flex items-center gap-3 mb-6">
             <span className="text-white/40 text-xs">•</span>
-            <span className="text-white/70 text-xs uppercase tracking-wider font-medium">Тест-драйв услуг</span>
+            <span className="text-white/70 text-xs uppercase tracking-wider font-medium">15 дней тест-драйва услуг риэлтера</span>
           </div>
 
           <div className="max-w-4xl">
             <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/25 text-white px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.25em] mb-6">
               <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>АН «Фаттория» · Тест-драйв 15 дней</span>
+              <span>АН «Фаттория» · 15 дней тест-драйва услуг риэлтера</span>
             </div>
 
             <h1
@@ -164,7 +164,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                 textShadow: '0 4px 24px rgba(0,0,0,0.85)'
               }}
             >
-              Продайте недвижимость максимально выгодно
+              15 дней тест-драйва услуг риэлтера
             </h1>
 
             <p

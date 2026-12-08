@@ -81,7 +81,7 @@ export default function BesplatnyjVyezdAgentaPage({
     {
       step: '04',
       title: 'Готовая стратегия продажи',
-      desc: 'Вы получаете обоснованный расчет цены, перечень необходимых документов и индивидуальный маркетинговый план без обязательств.'
+      desc: 'Вы получаете обоснованный расчет цены, перечень необходимых документов и индивидуальный маркетинговый план.'
     }
   ];
 
@@ -141,7 +141,7 @@ export default function BesplatnyjVyezdAgentaPage({
                 <MapPin className="w-4 h-4" style={{ color: brassLight }} /> Минск и до 30 км от МКАД
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4" style={{ color: brassLight }} /> Без обязательств
+                <ShieldCheck className="w-4 h-4" style={{ color: brassLight }} /> По предварительной записи
               </div>
             </div>
 

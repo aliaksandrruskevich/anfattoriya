@@ -106,14 +106,14 @@ const PAGE_HERO_CONFIG: Record<string, {
     formSource: 'Корпоративная аренда: Hero-блок'
   },
   '10-dnej-probnogo-perioda': {
-    title: '15 дней тест-драйва услуг',
+    title: '15 дней тест-драйва услуг риэлтера',
     description: 'Пробный период на 15 дней. Проверьте качество нашей работы перед подписанием договора.',
     bgImage: '/photo/hero-city.jpg',
     formPlaceholder: 'Например: Квартира на проспекте',
     formSource: 'Тест-драйв: Hero-блок'
   },
   '15-dnej-probnogo-perioda': {
-    title: '15 дней тест-драйва услуг',
+    title: '15 дней тест-драйва услуг риэлтера',
     description: 'Пробный период на 15 дней. Проверьте качество нашей работы перед подписанием договора.',
     bgImage: '/photo/hero-city.jpg',
     formPlaceholder: 'Например: Квартира на проспекте',

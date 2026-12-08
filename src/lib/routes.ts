@@ -217,13 +217,13 @@ export const PAGE_ROUTES: Record<PageId, RouteInfo> = {
     pageId: '15-dnej-probnogo-perioda',
     canonicalPath: '/15-dnej-probnogo-perioda',
     title: '15 дней тест-драйва услуг риэлтера | АН Фаттория',
-    description: 'Оцените качество работы агентства за 15 дней тест-драйва без обязательств.'
+    description: '15 дней тест-драйва услуг риэлтера: оценка по базе БРТИ, маркетинг и привлечение покупателей.'
   },
   '10-dnej-probnogo-perioda': {
     pageId: '15-dnej-probnogo-perioda',
     canonicalPath: '/15-dnej-probnogo-perioda',
     title: '15 дней тест-драйва услуг риэлтера | АН Фаттория',
-    description: 'Оцените качество работы агентства за 15 дней тест-драйва без обязательств.'
+    description: '15 дней тест-драйва услуг риэлтера: оценка по базе БРТИ, маркетинг и привлечение покупателей.'
   },
   'effektivnye-instrumenty': {
     pageId: 'effektivnye-instrumenty',
