@@ -544,10 +544,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const res = await fetch('/api/reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...input,
-        published: input.published !== false,
-      }),
+      body: JSON.stringify(input),
     });
     const data = await safeJson(res);
     if (!res.ok) {
@@ -561,9 +558,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       text: data?.text || input.text,
       date: data?.date || input.date || new Date().toLocaleDateString('ru-RU'),
       avatar: data?.avatar ?? input.avatar,
-      published: data?.published !== undefined ? Boolean(data.published) : true,
+      published: Boolean(data?.published),
     };
-    if (created.published !== false) {
+    if (created.published) {
       setReviews((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
     }
     return created;

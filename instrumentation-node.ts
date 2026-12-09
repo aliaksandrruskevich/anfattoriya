@@ -4,6 +4,13 @@
  * Здесь можно использовать любые Node.js API.
  */
 export async function register() {
+  try {
+    const { preloadServerSettings } = await import('./src/lib/settingsStore');
+    await preloadServerSettings();
+  } catch (err: any) {
+    console.warn('[Instrumentation] Ошибка предзагрузки settings:', err?.message || err);
+  }
+
   const ONE_HOUR_MS = 60 * 60 * 1000;
   const INITIAL_DELAY_MS =
     process.env.NODE_ENV === 'production' ? 5 * 1000 : 15 * 1000;

@@ -2,10 +2,7 @@ import { NextResponse } from 'next/server';
 import { escapeHtml, isValidPhone } from '@/lib/sanitize';
 import { getSessionAgent } from '@/lib/auth';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-
-const globalForTg = globalThis as unknown as {
-  __fattoriaTgConfig?: { enabled: boolean; chatId?: string };
-};
+import { getTelegramSettings } from '@/lib/settingsStore';
 
 export async function POST(req: Request) {
   try {
@@ -34,13 +31,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Некорректный номер телефона' }, { status: 400 });
     }
 
-    const runtimeCfg = globalForTg.__fattoriaTgConfig;
-    if (runtimeCfg && runtimeCfg.enabled === false) {
+    const tgConfig = await getTelegramSettings();
+    if (!tgConfig.enabled) {
       return NextResponse.json({ success: true, skipped: true });
     }
 
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = runtimeCfg?.chatId || process.env.TELEGRAM_CHAT_ID;
+    const token = tgConfig.botToken;
+    const chatId = tgConfig.chatId;
 
     if (!token || !chatId) {
       return NextResponse.json({

@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/auth';
 import { escapeHtml } from '@/lib/sanitize';
-
-const globalForTg = globalThis as unknown as {
-  __fattoriaTgConfig?: { enabled: boolean; chatId?: string; botUsername?: string };
-};
+import { getTelegramSettings } from '@/lib/settingsStore';
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdminSession();
@@ -12,18 +9,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId =
-      String(body?.chatId || '').trim() ||
-      globalForTg.__fattoriaTgConfig?.chatId ||
-      process.env.TELEGRAM_CHAT_ID ||
-      '';
+    const tgConfig = await getTelegramSettings(true);
+    const token = tgConfig.botToken;
+    const chatId = String(body?.chatId || '').trim() || tgConfig.chatId || '';
 
     if (!token || !chatId) {
       return NextResponse.json(
         {
           success: false,
-          error: 'TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID не настроены в окружении сервера (.env)',
+          error: 'TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID не настроены в БД (settings) или .env',
         },
         { status: 400 }
       );

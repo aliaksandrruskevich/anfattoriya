@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requireCrmSession } from '@/lib/auth';
 import { getKufarConfigStatus, getKufarCredentials } from '@/lib/kufarAuthConfig';
+import { syncKufarChatsViaHttpApi } from '@/lib/kufarHttpSync';
 import { syncKufarChatsViaBrowser } from '@/lib/kufarLiveSync';
 
-// POST /api/chats/fetch — вход на Kufar по логину и паролю из .env и загрузка переписок
+// POST /api/chats/fetch — загрузка переписок Kufar через HTTP API (Puppeteer только как fallback)
 export async function POST() {
   const auth = await requireCrmSession();
   if (auth.errorResponse) return auth.errorResponse;
@@ -21,19 +22,36 @@ export async function POST() {
   }
 
   try {
-    const summary = await syncKufarChatsViaBrowser();
+    const summary = await syncKufarChatsViaHttpApi();
     return NextResponse.json({
       ...summary,
       ...getKufarConfigStatus(),
     });
-  } catch (err: any) {
-    return NextResponse.json(
-      {
-        ok: false,
-        ...getKufarConfigStatus(),
-        error: err?.message || 'Ошибка входа или синхронизации с Kufar',
-      },
-      { status: 502 }
+  } catch (httpErr: any) {
+    console.warn(
+      '[POST /api/chats/fetch] HTTP API синхронизация не удалась, пробуем fallback на Puppeteer:',
+      httpErr?.message || httpErr
     );
+
+    try {
+      const fallbackSummary = await syncKufarChatsViaBrowser();
+      return NextResponse.json({
+        ...fallbackSummary,
+        mode: 'puppeteer_fallback',
+        ...getKufarConfigStatus(),
+      });
+    } catch (browserErr: any) {
+      return NextResponse.json(
+        {
+          ok: false,
+          ...getKufarConfigStatus(),
+          error:
+            browserErr?.message ||
+            httpErr?.message ||
+            'Ошибка входа или синхронизации с Kufar',
+        },
+        { status: 502 }
+      );
+    }
   }
 }

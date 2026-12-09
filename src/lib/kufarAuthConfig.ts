@@ -72,9 +72,15 @@ export function maskKufarLogin(login: string): string {
 export function getKufarConfigStatus(): KufarConfigStatus {
   const { login, password, syncSecret, cookiesPath } = getKufarCredentials();
   const configured = Boolean(login && password);
+  const tokenPath = path.resolve(
+    /*turbopackIgnore: true*/ process.cwd(),
+    (process.env.KUFAR_TOKEN_PATH || 'kufar-token.json').trim() || 'kufar-token.json'
+  );
   let cookiesSaved = false;
   try {
-    cookiesSaved = fs.existsSync(/*turbopackIgnore: true*/ cookiesPath);
+    cookiesSaved =
+      fs.existsSync(/*turbopackIgnore: true*/ tokenPath) ||
+      fs.existsSync(/*turbopackIgnore: true*/ cookiesPath);
   } catch {
     cookiesSaved = false;
   }

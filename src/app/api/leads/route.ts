@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth';
 import { getMockStore } from '@/lib/mockStore';
 import { isValidPhone } from '@/lib/sanitize';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import type { Lead } from '@/types';
 
 // GET /api/leads?stage=new&agentId=... — список лидов (только CRM)
@@ -46,8 +47,30 @@ export async function GET(request: NextRequest) {
 // POST /api/leads — создать лид (публичные формы сайта ИЛИ CRM)
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
     const session = await getSessionAgent();
+    if (!session) {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`leads-post:${ip}`, 5, 60 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Слишком много заявок. Повторите через ${rl.retryAfterSec} сек.` },
+          { status: 429 }
+        );
+      }
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Некорректное тело запроса' }, { status: 400 });
+    }
+
+    // Honeypot-проверка против спам-ботов
+    if (
+      (typeof body.website === 'string' && body.website.trim() !== '') ||
+      (typeof body.url === 'string' && body.url.trim() !== '')
+    ) {
+      return NextResponse.json({ error: 'Некорректный запрос' }, { status: 400 });
+    }
 
     if (!body.phone || !isValidPhone(body.phone)) {
       return NextResponse.json({ error: 'Укажите корректный номер телефона' }, { status: 400 });

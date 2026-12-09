@@ -9,20 +9,17 @@ import { sanitizeAgentForClient } from './sanitize';
 export const SESSION_COOKIE_NAME = 'fattoria_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-const globalForSession = globalThis as unknown as {
-  __fattoriaEphemeralSecret?: string;
-};
-
 function getSessionSecret(): string {
-  const envSecret = process.env.SESSION_SECRET || process.env.AUTH_SECRET;
-  if (envSecret && envSecret.trim().length >= 16) {
-    return envSecret.trim();
+  const envSecret = (process.env.SESSION_SECRET || process.env.AUTH_SECRET || '').trim();
+  if (!envSecret) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[CRITICAL] SESSION_SECRET is not set! Sessions will be invalid after restart.');
+    } else {
+      console.warn('[WARN] SESSION_SECRET is not set in .env!');
+    }
+    throw new Error('SESSION_SECRET is not configured in environment variables (.env)');
   }
-  if (!globalForSession.__fattoriaEphemeralSecret) {
-    // Ephemeral CSPRNG secret when SESSION_SECRET env var is unset (never hardcoded)
-    globalForSession.__fattoriaEphemeralSecret = crypto.randomBytes(32).toString('hex');
-  }
-  return globalForSession.__fattoriaEphemeralSecret;
+  return envSecret;
 }
 
 interface SessionPayload {

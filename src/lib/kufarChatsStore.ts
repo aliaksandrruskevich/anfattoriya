@@ -131,21 +131,19 @@ async function ensureKufarAutoReplySchema(): Promise<boolean> {
       if (autoReplyCols.length > 0) {
         globalForChats.__kufarHasAutoReplyCol = true;
       } else {
-        try {
-          await execute(
-            `ALTER TABLE kufar_chats ADD COLUMN auto_reply_sent BOOLEAN NOT NULL DEFAULT FALSE`
-          );
+        await execute(
+          `ALTER TABLE kufar_chats ADD COLUMN auto_reply_sent BOOLEAN NOT NULL DEFAULT FALSE`
+        );
+        const verifyCols = await query<{ Field?: string }>(
+          `SHOW COLUMNS FROM kufar_chats LIKE 'auto_reply_sent'`
+        );
+        if (verifyCols.length > 0) {
           globalForChats.__kufarHasAutoReplyCol = true;
-        } catch (alterErr: any) {
-          if (alterErr?.code === 'ER_DUP_FIELDNAME' || alterErr?.errno === 1060) {
-            globalForChats.__kufarHasAutoReplyCol = true;
-          } else {
-            globalForChats.__kufarHasAutoReplyCol = false;
-            console.warn(
-              '[kufarChatsStore] Не удалось автоматически добавить колонку auto_reply_sent. Выполните scripts/migrations/001_add_auto_reply_sent_to_kufar_chats.sql:',
-              alterErr?.message || alterErr
-            );
-          }
+        } else {
+          globalForChats.__kufarHasAutoReplyCol = false;
+          console.error(
+            '[kufarChatsStore] Колонка auto_reply_sent отсутствует и не добавлена автоматически (проверьте права ALTER TABLE). Выполните миграцию: scripts/migrations/002_add_auto_reply_sent.sql'
+          );
         }
       }
 

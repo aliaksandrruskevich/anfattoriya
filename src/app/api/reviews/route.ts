@@ -3,6 +3,7 @@ import { execute, isDbMockMode, queryOne } from '@/lib/db';
 import { ensureReviewsTableIfNeeded, getAllReviews, getReviews } from '@/lib/repository';
 import { getSessionAgent, requireAdminSession } from '@/lib/auth';
 import { getMockStore } from '@/lib/mockStore';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,8 +33,30 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
     const session = await getSessionAgent();
+    if (!session) {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`reviews-post:${ip}`, 3, 60 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Слишком много отзывов. Повторите через ${rl.retryAfterSec} сек.` },
+          { status: 429 }
+        );
+      }
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Некорректное тело запроса' }, { status: 400 });
+    }
+
+    // Honeypot-проверка против спам-ботов
+    if (
+      (typeof body.website === 'string' && body.website.trim() !== '') ||
+      (typeof body.url === 'string' && body.url.trim() !== '')
+    ) {
+      return NextResponse.json({ error: 'Некорректный запрос' }, { status: 400 });
+    }
 
     const author = String(body.author || '').trim();
     const text = String(body.text || '').trim();
@@ -51,8 +74,8 @@ export async function POST(request: NextRequest) {
         ? String(body.id).slice(0, 120)
         : `review-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    // Отзывы посетителей публикуются сразу, если админ явно не передал published: false
-    const published = session ? body.published !== false : true;
+    // Публичные отзывы посетителей уходят на премодерацию (published: false)
+    const published = session ? body.published !== false : false;
     const rating = Math.min(5, Math.max(1, Math.round(Number(body.rating ?? 5) || 5)));
 
     const newReview = {

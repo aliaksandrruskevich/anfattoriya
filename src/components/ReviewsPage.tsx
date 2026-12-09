@@ -50,7 +50,7 @@ export default function ReviewsPage({
         rating: newReviewRating,
         text,
         date: new Date().toLocaleDateString('ru-RU'),
-        published: true,
+        published: false,
       });
       setReviewSubmitted(true);
       setNewReviewAuthor('');
@@ -321,11 +321,20 @@ export default function ReviewsPage({
                     Спасибо за отзыв!
                   </p>
                   <p className="text-stone-600 text-sm font-light">
-                    Ваш отзыв опубликован и поможет другим клиентам.
+                    Ваш отзыв отправлен на модерацию и появится на сайте после проверки.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="p-7 bg-white rounded-3xl border border-stone-200 shadow-sm space-y-5">
+                  <input
+                    type="text"
+                    name="website"
+                    defaultValue=""
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                  />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-700 mb-1.5">

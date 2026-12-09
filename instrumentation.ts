@@ -7,6 +7,10 @@ export async function register() {
     return;
   }
 
+  if (process.env.NODE_ENV === 'production' && !(process.env.SESSION_SECRET || process.env.AUTH_SECRET || '').trim()) {
+    console.error('[CRITICAL] SESSION_SECRET is not set! Sessions will be invalid after restart.');
+  }
+
   try {
     console.log('[Instrumentation] Загружаю instrumentation-node...');
     const mod = await import('./instrumentation-node');

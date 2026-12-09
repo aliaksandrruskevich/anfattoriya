@@ -6305,7 +6305,7 @@ const handleSaveEditEmployee = async () => {
                         Отзывы клиентов на сайте
                       </h3>
                       <p className="text-neutral-500 font-medium text-xs md:text-sm mt-1">
-                        Новые отзывы со страницы /otzyvy-klientov сохраняются в БД и сразу публикуются на сайте. Здесь можно добавить, скрыть или удалить отзыв.
+                        Новые отзывы со страницы /otzyvy-klientov попадают на премодерацию. Нажмите «Опубликовать», чтобы отзыв появился на сайте.
                       </p>
                     </div>
                     <button
@@ -6456,7 +6456,7 @@ const handleSaveEditEmployee = async () => {
                                       : 'bg-amber-50 text-amber-700 border border-amber-200'
                                   }`}
                                 >
-                                  {isPub ? 'Опубликован' : 'Скрыт'}
+                                  {isPub ? 'Опубликован' : 'На модерации'}
                                 </span>
                               </div>
                               <p className="text-xs text-stone-700 leading-relaxed">{rev.text}</p>

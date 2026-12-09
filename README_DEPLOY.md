@@ -163,3 +163,24 @@ Certbot автоматически настроит перенаправлени
   git pull
   docker compose up -d --build
   ```
+
+---
+
+## 5. Автоматические бэкапы базы данных MySQL (cron)
+
+Для регулярного резервного копирования базы данных предусмотрен скрипт `scripts/backup-db.sh`, который сохраняет дамп в `/var/backups/fattoria-YYYYMMDD-HHMM.sql` и автоматически удаляет бэкапы старше 7 дней.
+
+1. Сделайте скрипт исполняемым:
+   ```bash
+   chmod +x /var/www/h199176/data/www/fattoria.by/scripts/backup-db.sh
+   ```
+
+2. Убедитесь, что переменные `DB_USER`, `DB_PASS` и `DB_NAME` доступны в окружении cron (либо передайте их в строке cron / загрузите из `.env`). Пример настройки через `crontab -e` для ежедневного запуска в 03:00 ночи:
+   ```cron
+   0 3 * * * set -a && . /var/www/h199176/data/www/fattoria.by/.env && set +a && /var/www/h199176/data/www/fattoria.by/scripts/backup-db.sh >> /var/log/fattoria-backup.log 2>&1
+   ```
+   *(Или при заданных переменных окружения системы:)*
+   ```cron
+   0 3 * * * /var/www/h199176/data/www/fattoria.by/scripts/backup-db.sh
+   ```
+
