@@ -115,7 +115,7 @@ function normalizeChatRow(row: KufarChat): KufarChat {
   };
 }
 
-async function ensureKufarAutoReplySchema(): Promise<boolean> {
+export async function ensureKufarAutoReplySchema(): Promise<boolean> {
   if (isDbMockMode()) return true;
 
   if (globalForChats.__kufarAutoReplySchemaPromise) {

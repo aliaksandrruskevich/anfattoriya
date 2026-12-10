@@ -32,6 +32,8 @@ interface KufarChatsWorkspaceProps {
   onCreateBuyer: (buyer: Buyer) => Promise<void> | void;
   onCreateLead: (name: string, phone: string, typeOrPrice: string, formName: string) => void;
   onChatsCountChange?: (newCount: number) => void;
+  onRefreshBuyers?: () => Promise<void> | void;
+  onOpenBuyersTab?: () => void;
 }
 
 function formatShortDate(raw?: string | null): string {
@@ -74,6 +76,8 @@ export default function KufarChatsWorkspace({
   onCreateBuyer,
   onCreateLead,
   onChatsCountChange,
+  onRefreshBuyers,
+  onOpenBuyersTab,
 }: KufarChatsWorkspaceProps) {
   const [chats, setChats] = useState<KufarChat[]>([]);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
@@ -162,8 +166,11 @@ export default function KufarChatsWorkspace({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok) {
         showToast(data.message || 'Чаты с Kufar синхронизированы');
-        await fetchChats();
-        await fetchKufarStatus();
+        await Promise.allSettled([
+          fetchChats(),
+          fetchKufarStatus(),
+          Promise.resolve(onRefreshBuyers?.()),
+        ]);
       } else if (data?.needsWorker) {
         showToast(data.message || 'Запустите фоновый парсер Kufar на сервере');
       } else {
@@ -265,7 +272,13 @@ export default function KufarChatsWorkspace({
   const buyerAlreadyExists = useMemo(() => {
     if (!detectedPhone) return false;
     const digits = detectedPhone.replace(/\D/g, '');
-    return buyersList.some((b) => (b.phone || '').replace(/\D/g, '') === digits);
+    const key9 = digits.length >= 9 ? digits.slice(-9) : digits;
+    if (!key9) return false;
+    return buyersList.some((b) => {
+      const bDigits = (b.phone || '').replace(/\D/g, '');
+      const bKey9 = bDigits.length >= 9 ? bDigits.slice(-9) : bDigits;
+      return Boolean(bKey9 && bKey9 === key9);
+    });
   }, [detectedPhone, buyersList]);
 
   const shareText = useMemo(() => {
@@ -379,13 +392,39 @@ export default function KufarChatsWorkspace({
 
     setCreatingBuyer(true);
     try {
+      const objectTitle =
+        matchedProperty?.title ||
+        selectedChat.ad_title ||
+        (selectedChat.kufar_ad_id ? `Объявление Kufar #${selectedChat.kufar_ad_id}` : 'Обращение с Kufar');
+      const priceParts = [
+        matchedProperty?.priceUSD ? `$${Number(matchedProperty.priceUSD).toLocaleString('ru-RU')}` : '',
+        matchedProperty?.priceBYN ? `${Number(matchedProperty.priceBYN).toLocaleString('ru-RU')} BYN` : '',
+      ].filter(Boolean);
+      const historyLines = messages.map((m) => {
+        const senderLabel =
+          m.sender === 'system' ? 'Автоответ CRM' : m.sender === 'agent' ? 'Менеджер' : selectedChat.client_name;
+        return `• [${formatMessageTime(m.created_at)}] ${senderLabel}: ${String(m.text || '').replace(/\s+/g, ' ').trim()}`;
+      });
+      const fullComment = [
+        `[Kufar] Объект: ${objectTitle}${priceParts.length ? ` (${priceParts.join(' / ')})` : ''}`,
+        matchedProperty?.address ? `Адрес: ${matchedProperty.address}` : '',
+        matchedProperty?.assignedAgentName || matchedProperty?.agentName
+          ? `Риэлтер по объекту: ${matchedProperty.assignedAgentName || matchedProperty.agentName}`
+          : '',
+        '',
+        'История переписки Kufar:',
+        ...(historyLines.length ? historyLines : [`• ${selectedChat.client_name}: ${selectedChat.last_message || ''}`]),
+      ]
+        .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+        .join('\n');
+
       const newBuyer: Buyer = {
         id: `buyer-kufar-${Date.now()}`,
         name: selectedChat.client_name,
         phone: detectedPhone,
         budgetBYN: matchedProperty?.priceBYN || 0,
         budgetUSD: matchedProperty?.priceUSD || undefined,
-        preferences: `Обращение с Kufar: ${matchedProperty?.title || selectedChat.ad_title || ''}. ${selectedChat.last_message || ''}`.trim(),
+        preferences: fullComment,
         registeredBy: loggedInAgent?.name || 'CRM Чаты Kufar',
         assignedAgentId: matchedProperty?.assignedAgentId || loggedInAgent?.id,
         assignedAgentName:
@@ -397,7 +436,7 @@ export default function KufarChatsWorkspace({
         prefType: matchedProperty?.type || 'apartment',
         prefRooms: matchedProperty?.rooms,
         prefDistrict: matchedProperty?.district,
-        tags: ['Kufar', selectedChat.kufar_ad_id ? `ad:${selectedChat.kufar_ad_id}` : ''].filter(Boolean),
+        tags: ['Kufar', selectedChat.kufar_ad_id ? `ad:${selectedChat.kufar_ad_id}` : '', `chat:${selectedChat.id}`].filter(Boolean),
       };
 
       await onCreateBuyer(newBuyer);
@@ -546,6 +585,7 @@ export default function KufarChatsWorkspace({
               filteredChats.map((chat) => {
                 const isSelected = chat.id === selectedChatId;
                 const isNew = chat.status === 'new';
+                const chatPhone = chat.client_phone || extractBelarusPhone(chat.last_message);
 
                 return (
                   <button
@@ -584,15 +624,22 @@ export default function KufarChatsWorkspace({
                         {chat.last_message || 'Нет сообщений'}
                       </p>
 
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex items-center justify-between gap-1.5 pt-0.5">
                         <span className="text-[10px] text-stone-400 font-semibold truncate">
                           {chat.ad_title || (chat.kufar_ad_id ? `Kufar #${chat.kufar_ad_id}` : 'Kufar')}
                         </span>
-                        {isNew && (
-                          <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500 text-white shrink-0">
-                            Новый
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {chatPhone && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Контакт
+                            </span>
+                          )}
+                          {isNew && (
+                            <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500 text-white">
+                              Новый
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </button>
@@ -733,28 +780,38 @@ export default function KufarChatsWorkspace({
                     </div>
 
                     {detectedPhone && (
-                      <button
-                        type="button"
-                        onClick={handleCreateBuyer}
-                        disabled={creatingBuyer || buyerAlreadyExists}
-                        className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
-                          buyerAlreadyExists
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
-                            : 'bg-stone-900 hover:bg-stone-800 text-white shadow-xs'
-                        }`}
-                      >
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                          href={`https://wa.me/${detectedPhone.replace(/[^\d]/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 transition-all"
+                        >
+                          WhatsApp
+                        </a>
+
                         {buyerAlreadyExists ? (
-                          <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenBuyersTab?.()}
+                            className="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 transition-all cursor-pointer"
+                            title="Перейти во вкладку «База покупателей»"
+                          >
                             <UserCheck className="w-3.5 h-3.5" />
                             Уже в базе покупателей
-                          </>
+                          </button>
                         ) : (
-                          <>
+                          <button
+                            type="button"
+                            onClick={handleCreateBuyer}
+                            disabled={creatingBuyer}
+                            className="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800 text-white shadow-xs transition-all cursor-pointer"
+                          >
                             <UserPlus className="w-3.5 h-3.5 text-purple-300" />
                             {creatingBuyer ? 'Сохранение...' : 'Создать в базе покупателей'}
-                          </>
+                          </button>
                         )}
-                      </button>
+                      </div>
                     )}
                   </div>
                 )}

@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import { getKufarCredentials } from './kufarAuthConfig';
+import { sendKufarAutoReply } from './kufarAutoReply';
+import { upsertBuyerFromKufarChat } from './kufarBuyerSync';
 import { syncKufarIncomingMessage, type SyncKufarPayload } from './kufarChatsStore';
 
 const USER_AGENT =
@@ -449,12 +451,41 @@ async function runSyncInternal(): Promise<KufarSyncSummary> {
       }
     }
 
+    const chatsWithAgentHistory = new Set<string>();
+    for (const p of payloads) {
+      if (p.sender === 'agent' && p.chatId) {
+        chatsWithAgentHistory.add(p.chatId);
+      }
+    }
+
+    const touchedChatIds = new Set<string>();
     let processed = 0;
     let createdChats = 0;
     for (const item of payloads) {
       const res = await syncKufarIncomingMessage(item);
-      if (!res.duplicated) processed++;
+      if (!res.duplicated) {
+        processed++;
+        if (
+          res.message.sender === 'client' &&
+          (res.createdChat || !res.chat.auto_reply_sent) &&
+          !chatsWithAgentHistory.has(res.chat.id)
+        ) {
+          const autoReplyRes = await sendKufarAutoReply(res.chat.id, res.chat.client_name);
+          if (autoReplyRes.sent || autoReplyRes.alreadySent) {
+            res.chat.auto_reply_sent = true;
+          }
+        }
+      }
+      if (!res.duplicated || res.chat.client_phone) {
+        touchedChatIds.add(res.chat.id);
+      }
       if (res.createdChat) createdChats++;
+    }
+
+    let buyersCreated = 0;
+    for (const chatId of touchedChatIds) {
+      const buyerRes = await upsertBuyerFromKufarChat(chatId);
+      if (buyerRes.created) buyersCreated++;
     }
 
     return {
@@ -463,8 +494,8 @@ async function runSyncInternal(): Promise<KufarSyncSummary> {
       processed,
       createdChats,
       message:
-        processed > 0
-          ? `Загружено новых сообщений: ${processed}, новых чатов: ${createdChats}`
+        processed > 0 || buyersCreated > 0
+          ? `Загружено новых сообщений: ${processed}, новых чатов: ${createdChats}${buyersCreated > 0 ? `, в базу покупателей: ${buyersCreated}` : ''}`
           : `Синхронизировано (диалогов на Kufar: ${totalDialogs}, новых сообщений нет)`,
     };
   } finally {

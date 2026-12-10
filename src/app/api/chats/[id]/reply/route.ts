@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getKufarChatWithMessages, replyToKufarChat } from '@/lib/kufarChatsStore';
+import { upsertBuyerFromKufarChat } from '@/lib/kufarBuyerSync';
 import { getSessionAgent } from '@/lib/auth';
 import { getKufarCredentials, verifySyncSecretHeader } from '@/lib/kufarAuthConfig';
 import { KufarApiClient } from '@/lib/kufarApiClient';
@@ -99,6 +100,10 @@ export async function POST(
     });
     if (!result) {
       return NextResponse.json({ error: 'Чат не найден' }, { status: 404 });
+    }
+
+    if (!result.skipped) {
+      await upsertBuyerFromKufarChat(id).catch(() => {});
     }
 
     return NextResponse.json(

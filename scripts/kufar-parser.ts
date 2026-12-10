@@ -59,6 +59,8 @@ export interface CrmSyncItemResult {
   createdChat: boolean;
   duplicated: boolean;
   shouldAutoReply?: boolean;
+  autoReplyAttempted?: boolean;
+  autoReplySent?: boolean;
 }
 
 export interface CrmSyncResponse {
@@ -538,6 +540,9 @@ export async function syncKufarOnce(
     }
 
     const shouldSendAutoReply =
+      !matchedResult?.autoReplyAttempted &&
+      !matchedResult?.autoReplySent &&
+      !matchedResult?.chat?.auto_reply_sent &&
       Boolean(matchedResult?.shouldAutoReply) &&
       msg.sender === 'client' &&
       !convWithAgentHistory.has(msg.chatId) &&

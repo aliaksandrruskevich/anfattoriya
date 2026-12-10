@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Building2,
@@ -31,7 +31,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { Agent, Buyer, CRMTask, Property } from '../types';
+import type { Agent, Buyer, CRMTask, KufarChat, KufarMessage, Property } from '../types';
 import { isRealtorAgent, isSamePersonName } from '../lib/agentUtils';
 
 const BuyerSearchMatcher = dynamic(() => import('./BuyerSearchMatcher'), {
@@ -190,13 +190,21 @@ export default function BuyersCRMWorkspace({
   const [viewMode, setViewMode] = useState<'table' | 'kanban' | 'matcher'>('table');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | BuyerStageId>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'kufar'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Slide-Over Buyer Card Drawer
   const [drawerBuyerId, setDrawerBuyerId] = useState<string | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'matches' | 'card' | 'tasks'>('matches');
+  const [drawerTab, setDrawerTab] = useState<'matches' | 'card' | 'tasks' | 'kufar'>('matches');
+
+  // Linked Kufar Chat inside Buyer Drawer
+  const [drawerKufarChat, setDrawerKufarChat] = useState<KufarChat | null>(null);
+  const [drawerKufarMessages, setDrawerKufarMessages] = useState<KufarMessage[]>([]);
+  const [loadingDrawerKufar, setLoadingDrawerKufar] = useState(false);
+  const [drawerKufarReply, setDrawerKufarReply] = useState('');
+  const [sendingDrawerKufarReply, setSendingDrawerKufarReply] = useState(false);
 
   // Drawer Edit Form States
   const [editName, setEditName] = useState('');
@@ -272,8 +280,20 @@ export default function BuyersCRMWorkspace({
     [buyersList, isAgentAdmin, isAgentCallCenter, selectedAgentFilter, loggedInAgent]
   );
 
+  const isKufarBuyer = (buyer: Buyer): boolean => {
+    const hasTag = Array.isArray(buyer.tags) && buyer.tags.some((t) => t === 'Kufar' || t.startsWith('chat:') || t.startsWith('ad:'));
+    const fromReg = (buyer.registeredBy || '').toLowerCase().includes('kufar');
+    return Boolean(hasTag || fromReg);
+  };
+
+  const kufarBuyersCount = useMemo(
+    () => agentScopedBuyers.filter(isKufarBuyer).length,
+    [agentScopedBuyers]
+  );
+
   const filteredBuyers = useMemo(() => {
     return agentScopedBuyers.filter((buyer) => {
+      if (sourceFilter === 'kufar' && !isKufarBuyer(buyer)) return false;
       const stage = normalizeBuyerStage(buyer.status);
       if (statusFilter !== 'all' && stage !== statusFilter) return false;
 
@@ -288,7 +308,7 @@ export default function BuyersCRMWorkspace({
       }
       return true;
     });
-  }, [agentScopedBuyers, statusFilter, searchQuery]);
+  }, [agentScopedBuyers, statusFilter, sourceFilter, searchQuery]);
 
   const stageCounts = useMemo(() => {
     const counts: Record<'all' | BuyerStageId, number> = {
@@ -309,7 +329,100 @@ export default function BuyersCRMWorkspace({
     [buyersList, drawerBuyerId]
   );
 
-  const openBuyerDrawer = (buyer: Buyer, tab: 'matches' | 'card' | 'tasks' = 'matches') => {
+  useEffect(() => {
+    if (!drawerBuyer) {
+      setDrawerKufarChat(null);
+      setDrawerKufarMessages([]);
+      setDrawerKufarReply('');
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingDrawerKufar(true);
+    const chatTag = Array.isArray(drawerBuyer.tags)
+      ? drawerBuyer.tags.find((t) => t.startsWith('chat:'))?.slice(5)
+      : undefined;
+    const bDigits = (drawerBuyer.phone || '').replace(/\D/g, '');
+    const bKey9 = bDigits.length >= 9 ? bDigits.slice(-9) : bDigits;
+
+    fetch('/api/chats', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : []))
+      .then(async (list: KufarChat[]) => {
+        if (cancelled || !Array.isArray(list)) return;
+        const matched =
+          list.find((c) => chatTag && c.id === chatTag) ||
+          list.find((c) => {
+            const cDigits = (c.client_phone || '').replace(/\D/g, '');
+            const cKey9 = cDigits.length >= 9 ? cDigits.slice(-9) : cDigits;
+            return Boolean(bKey9 && cKey9 && cKey9 === bKey9);
+          }) ||
+          null;
+
+        if (!matched) {
+          setDrawerKufarChat(null);
+          setDrawerKufarMessages([]);
+          return;
+        }
+
+        setDrawerKufarChat(matched);
+        const msgRes = await fetch(`/api/chats/${encodeURIComponent(matched.id)}`, {
+          cache: 'no-store',
+        });
+        if (!cancelled && msgRes.ok) {
+          const detail = await msgRes.json();
+          setDrawerKufarMessages(Array.isArray(detail?.messages) ? detail.messages : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDrawerKufarChat(null);
+          setDrawerKufarMessages([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDrawerKufar(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [drawerBuyer?.id, drawerBuyer?.phone]);
+
+  const handleSendDrawerKufarReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!drawerKufarChat || !drawerKufarReply.trim() || sendingDrawerKufarReply) return;
+    setSendingDrawerKufarReply(true);
+    const text = drawerKufarReply.trim();
+    try {
+      const res = await fetch(`/api/chats/${encodeURIComponent(drawerKufarChat.id)}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.message) {
+          setDrawerKufarMessages((prev) => [...prev, data.message]);
+        }
+        setDrawerKufarReply('');
+        onNotify(
+          data?.deliveredToKufar
+            ? 'Ответ отправлен клиенту на Kufar и сохранён в CRM'
+            : 'Ответ сохранён в карточке переписки CRM',
+          'success'
+        );
+      } else {
+        const err = await res.json().catch(() => ({}));
+        onNotify(err?.error || 'Не удалось отправить ответ в Kufar', 'error');
+      }
+    } catch {
+      onNotify('Ошибка сети при отправке ответа в Kufar', 'error');
+    } finally {
+      setSendingDrawerKufarReply(false);
+    }
+  };
+
+  const openBuyerDrawer = (buyer: Buyer, tab: 'matches' | 'card' | 'tasks' | 'kufar' = 'matches') => {
     setDrawerBuyerId(buyer.id);
     setDrawerTab(tab);
     setEditName(buyer.name || '');
@@ -655,6 +768,23 @@ export default function BuyersCRMWorkspace({
                 {st.short} · {stageCounts[st.id]}
               </button>
             ))}
+            {kufarBuyersCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSourceFilter((prev) => (prev === 'kufar' ? 'all' : 'kufar'));
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer tabular-nums inline-flex items-center gap-1.5 ${
+                  sourceFilter === 'kufar'
+                    ? 'bg-[#8B5CF6] text-white shadow-2xs'
+                    : 'bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100'
+                }`}
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                С Kufar · {kufarBuyersCount}
+              </button>
+            )}
           </div>
 
           {selectedBuyerIds.length > 0 && (
@@ -789,13 +919,20 @@ export default function BuyersCRMWorkspace({
                                 {getInitials(buyer.name)}
                               </button>
                               <div className="min-w-0">
-                                <button
-                                  type="button"
-                                  onClick={() => openBuyerDrawer(buyer, 'card')}
-                                  className="font-bold text-neutral-900 hover:text-[#8B5CF6] text-left text-[13px] leading-tight truncate block max-w-[200px] cursor-pointer"
-                                >
-                                  {buyer.name}
-                                </button>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openBuyerDrawer(buyer, 'card')}
+                                    className="font-bold text-neutral-900 hover:text-[#8B5CF6] text-left text-[13px] leading-tight truncate block max-w-[165px] cursor-pointer"
+                                  >
+                                    {buyer.name}
+                                  </button>
+                                  {isKufarBuyer(buyer) && (
+                                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 shrink-0">
+                                      Kufar
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex items-center gap-1.5 mt-1">
                                   <a
                                     href={`tel:${(buyer.phone || '').replace(/[^\d+]/g, '')}`}
@@ -1173,6 +1310,36 @@ export default function BuyersCRMWorkspace({
                       <span className="font-mono font-bold text-[#8B5CF6] tabular-nums">
                         ${(drawerBuyer.budgetUSD || Math.round((drawerBuyer.budgetBYN || 0) / (nbrbRate || 3.27))).toLocaleString('ru-RU')}
                       </span>
+                      {(() => {
+                        const dDigits = (drawerBuyer.phone || '').replace(/[^\d]/g, '');
+                        if (!dDigits) return null;
+                        return (
+                          <div className="flex items-center gap-1.5 ml-1">
+                            <a
+                              href={`https://wa.me/${dDigits}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold"
+                            >
+                              WhatsApp
+                            </a>
+                            <a
+                              href={`https://t.me/+${dDigits}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] font-bold"
+                            >
+                              Telegram
+                            </a>
+                            <a
+                              href={`viber://chat?number=%2B${dDigits}`}
+                              className="px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold"
+                            >
+                              Viber
+                            </a>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -1210,7 +1377,7 @@ export default function BuyersCRMWorkspace({
               </div>
 
               {/* Inner Drawer Tabs */}
-              <div className="flex items-center gap-1 pt-1">
+              <div className="flex flex-wrap items-center gap-1 pt-1">
                 <button
                   type="button"
                   onClick={() => setDrawerTab('matches')}
@@ -1232,6 +1399,23 @@ export default function BuyersCRMWorkspace({
                   }`}
                 >
                   Карточка и параметры
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('kufar')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                    drawerTab === 'kufar'
+                      ? 'bg-[#8B5CF6] text-white'
+                      : 'text-stone-600 hover:bg-stone-200/70'
+                  }`}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Переписка Kufar
+                  {drawerKufarMessages.length > 0 && (
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${drawerTab === 'kufar' ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'}`}>
+                      {drawerKufarMessages.length}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -1386,12 +1570,12 @@ export default function BuyersCRMWorkspace({
                   )}
 
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase text-stone-500">Пожелания и заметки по клиенту</label>
+                    <label className="text-[10px] font-bold uppercase text-stone-500">Пожелания, объект и заметки (включая историю Kufar)</label>
                     <textarea
-                      rows={3}
+                      rows={7}
                       value={editPrefs}
                       onChange={(e) => setEditPrefs(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium outline-none focus:bg-white focus:border-[#8B5CF6] resize-none"
+                      className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium leading-relaxed outline-none focus:bg-white focus:border-[#8B5CF6]"
                     />
                   </div>
 
@@ -1405,6 +1589,101 @@ export default function BuyersCRMWorkspace({
                         Сохранить карточку
                       </button>
                     </div>
+                  )}
+                </div>
+              )}
+
+              {drawerTab === 'kufar' && (
+                <div className="space-y-4">
+                  {loadingDrawerKufar ? (
+                    <div className="p-8 text-center text-xs text-stone-500">Загрузка переписки Kufar...</div>
+                  ) : !drawerKufarChat ? (
+                    <div className="bg-stone-50 border border-stone-200 rounded-2xl p-6 text-center space-y-2">
+                      <MessageCircle className="w-8 h-8 text-stone-300 mx-auto" />
+                      <p className="text-xs font-bold text-stone-700">Диалог на Kufar не привязан</p>
+                      <p className="text-[11px] text-stone-500">
+                        Если клиент писал с Kufar под другим номером, проверьте заметку в «Карточке и параметрах».
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="bg-purple-50/70 border border-purple-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700">
+                            Объявление Kufar
+                          </div>
+                          <div className="text-xs font-bold text-stone-900 truncate">
+                            {drawerKufarChat.ad_title || (drawerKufarChat.kufar_ad_id ? `Kufar #${drawerKufarChat.kufar_ad_id}` : 'Обращение с Kufar')}
+                          </div>
+                        </div>
+                        {drawerKufarChat.kufar_ad_id && (
+                          <a
+                            href={`https://www.kufar.by/item/${drawerKufarChat.kufar_ad_id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1.5 bg-white border border-purple-200 rounded-lg text-[10px] font-bold text-purple-800 hover:bg-purple-100 shrink-0"
+                          >
+                            Открыть на Kufar
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3 max-h-[340px] overflow-y-auto">
+                        {drawerKufarMessages.length === 0 ? (
+                          <p className="text-xs text-stone-400 text-center py-6">Сообщений пока нет</p>
+                        ) : (
+                          drawerKufarMessages.map((msg) => {
+                            const isSystem = msg.sender === 'system';
+                            const isOutgoing = msg.sender === 'agent' || isSystem;
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`flex flex-col ${isOutgoing ? 'items-end' : 'items-start'}`}
+                              >
+                                <div
+                                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                                    isSystem
+                                      ? 'bg-stone-800 text-stone-100'
+                                      : isOutgoing
+                                        ? 'bg-[#8B5CF6] text-white'
+                                        : 'bg-white border border-stone-200 text-stone-900'
+                                  }`}
+                                >
+                                  <div className="text-[9px] font-bold uppercase opacity-75 mb-1">
+                                    {isSystem ? 'Автоответ CRM' : isOutgoing ? 'Менеджер' : drawerBuyer.name} ·{' '}
+                                    {new Date(msg.created_at).toLocaleString('ru-RU', {
+                                      day: '2-digit',
+                                      month: '2-digit',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </div>
+                                  <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <form onSubmit={handleSendDrawerKufarReply} className="flex items-end gap-2">
+                        <textarea
+                          rows={2}
+                          value={drawerKufarReply}
+                          onChange={(e) => setDrawerKufarReply(e.target.value)}
+                          placeholder="Написать ответ клиенту на Kufar..."
+                          className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs outline-none focus:bg-white focus:border-[#8B5CF6] resize-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!drawerKufarReply.trim() || sendingDrawerKufarReply}
+                          className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-50 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{sendingDrawerKufarReply ? 'Отправка...' : 'Отправить'}</span>
+                        </button>
+                      </form>
+                    </>
                   )}
                 </div>
               )}

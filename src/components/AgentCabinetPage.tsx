@@ -405,6 +405,13 @@ export default function AgentCabinetPage({
     return 'profile';
   });
 
+  useEffect(() => {
+    if (!loggedInAgent?.id || !loadCabinetData) return;
+    if (cabinetTab === 'buyers' || cabinetTab === 'chats') {
+      loadCabinetData();
+    }
+  }, [cabinetTab, loggedInAgent?.id, loadCabinetData]);
+
   const isAllowedForRealtor = cabinetTab === 'profile' || cabinetTab === 'buyers' || cabinetTab === 'tasks' || cabinetTab === 'sellers' || cabinetTab === 'listings' || cabinetTab === 'sms_templates' || cabinetTab === 'chats';
   const isAllowedForCallCenter = cabinetTab !== 'employees';
   const activeTab = isAgentAdmin 
@@ -1861,7 +1868,7 @@ const handleSaveEditEmployee = async () => {
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate min-w-0">
-                      <MessageCircle className="w-4 h-4 shrink-0 text-purple-600" />
+                      <MessageCircle className={`w-4 h-4 shrink-0 ${cabinetTab === 'chats' ? 'text-white' : 'text-purple-600'}`} />
                       <span className="truncate">Чаты (Kufar)</span>
                     </span>
                     <span className={`text-[9px] font-black px-2 py-0.5 rounded-md font-mono shrink-0 ${
@@ -4977,6 +4984,8 @@ const handleSaveEditEmployee = async () => {
                     handleAddLead(name, phone, typeOrPrice, formName);
                   }}
                   onChatsCountChange={setNewChatsCount}
+                  onRefreshBuyers={loadCabinetData}
+                  onOpenBuyersTab={() => setCabinetTab('buyers')}
                 />
               )}
 
