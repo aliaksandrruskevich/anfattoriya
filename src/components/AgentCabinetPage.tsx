@@ -571,6 +571,7 @@ export default function AgentCabinetPage({
   const [newEmpPhotoUrl, setNewEmpPhotoUrl] = useState('');
   const [newEmpPhotoFile, setNewEmpPhotoFile] = useState<string | null>(null);
   const [newEmpAchievements, setNewEmpAchievements] = useState('');
+  const [newEmpDescription, setNewEmpDescription] = useState('');
   const [newEmpManager, setNewEmpManager] = useState('');
   const [newEmpTelegram, setNewEmpTelegram] = useState('');
 
@@ -592,6 +593,7 @@ export default function AgentCabinetPage({
   const [editEmpSpec, setEditEmpSpec] = useState<'sale' | 'rent' | 'assessment' | 'commercial' | 'houses' | 'all'>('sale');
   const [editEmpDeals, setEditEmpDeals] = useState<number>(0);
   const [editEmpAchievements, setEditEmpAchievements] = useState('');
+  const [editEmpDescription, setEditEmpDescription] = useState('');
   const [editEmpPhotoUrl, setEditEmpPhotoUrl] = useState('');
   const [editEmpPhotoFile, setEditEmpPhotoFile] = useState<string | null>(null);
   const [editEmpIsDismissed, setEditEmpIsDismissed] = useState<boolean>(false);
@@ -624,7 +626,8 @@ export default function AgentCabinetPage({
 
     setEditEmpSpec((agent.specialization as any) || 'sale');
     setEditEmpDeals(agent.dealsCount || 0);
-    setEditEmpAchievements(agent.achievements || agent.description || '');
+    setEditEmpDescription(agent.description || '');
+    setEditEmpAchievements(agent.achievements || '');
     setEditEmpPhotoUrl(agent.photo && !agent.photo.startsWith('data:') ? agent.photo : '');
     setEditEmpPhotoFile(agent.photo && agent.photo.startsWith('data:') ? agent.photo : null);
     setEditEmpIsDismissed(agent.isDismissed ?? (agent.status === 'dismissed' ? true : false));
@@ -681,7 +684,8 @@ const handleSaveEditEmployee = async () => {
     experience: experienceStr,
     specialization: editEmpSpec,
     dealsCount: Number(editEmpDeals) || 0,
-    achievements: editEmpAchievements.trim() || undefined,
+    description: editEmpDescription.trim() || null,
+    achievements: editEmpAchievements.trim() || null,
     photo: finalPhoto,
     isDismissed: editEmpIsDismissed,
     status: (editEmpIsDismissed ? 'dismissed' : 'active'),
@@ -713,10 +717,17 @@ const handleSaveEditEmployee = async () => {
 
     if (loadCabinetData) {
       await loadCabinetData();
+      await reloadPublicData?.();
     } else {
       const updated = agentsList.map((a: Agent) => {
         if (a.id === editingAgent.id) {
-          return savedAgent || { ...a, ...payload, password: '' };
+          return savedAgent || {
+            ...a,
+            ...payload,
+            description: editEmpDescription.trim() || undefined,
+            achievements: editEmpAchievements.trim() || undefined,
+            password: '',
+          };
         }
         return a;
       });
@@ -731,6 +742,8 @@ const handleSaveEditEmployee = async () => {
         phone: editEmpPhone.trim(),
         email: editEmpEmail.trim(),
         telegram_username: cleanTelegram || undefined,
+        description: editEmpDescription.trim() || undefined,
+        achievements: editEmpAchievements.trim() || undefined,
         photo: finalPhoto,
         hasLeadsAccess: editEmpHasLeadsAccess,
         isAdmin: editEmpIsAdmin
@@ -4537,22 +4550,41 @@ const handleSaveEditEmployee = async () => {
                               </div>
                             </div>
 
-                            {/* Achievements & Description (Textarea) */}
-                            <div className="space-y-3 pt-4 border-t border-stone-100">
-                              <div className="flex justify-between items-center">
-                                <h4 className="text-xs font-black uppercase text-stone-400 tracking-wider flex items-center gap-2">
-                                  <Award className="w-4 h-4 text-stone-400" />
-                                  3. Достижения и описание сотрудника
-                                </h4>
-                                <span className="text-[10px] font-bold text-stone-400">Рекомендуется 2-3 предложения</span>
+                            {/* Description & Achievements (Textarea) */}
+                            <div className="space-y-4 pt-4 border-t border-stone-100">
+                              <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <h4 className="text-xs font-black uppercase text-stone-400 tracking-wider flex items-center gap-2">
+                                    <Award className="w-4 h-4 text-stone-400" />
+                                    3. Описание риэлтера для сайта (раздел «О специалисте»)
+                                  </h4>
+                                  <span className="text-[10px] font-bold text-stone-400">Отображается на странице риэлтера</span>
+                                </div>
+                                <textarea
+                                  rows={3}
+                                  placeholder="Напр. Специализируется на продаже квартир в Минске, альтернативных сделках и юридическом сопровождении."
+                                  value={newEmpDescription}
+                                  onChange={(e) => setNewEmpDescription(e.target.value)}
+                                  className="w-full bg-white border border-stone-300 text-neutral-850 rounded-xl p-3.5 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-medium leading-relaxed"
+                                />
                               </div>
-                              <textarea
-                                rows={3}
-                                placeholder="Напр. За прошлый год успешно закрыл 24 сделки. Специализируется на новостройках и загородных коттеджах. Аттестованный риэлтер Минюста РБ."
-                                value={newEmpAchievements}
-                                onChange={(e) => setNewEmpAchievements(e.target.value)}
-                                className="w-full bg-white border border-stone-300 text-neutral-850 rounded-xl p-3.5 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-medium leading-relaxed"
-                              />
+
+                              <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <h4 className="text-xs font-black uppercase text-stone-400 tracking-wider flex items-center gap-2">
+                                    <Award className="w-4 h-4 text-stone-400" />
+                                    Достижения и сертификаты
+                                  </h4>
+                                  <span className="text-[10px] font-bold text-stone-400">Необязательно</span>
+                                </div>
+                                <textarea
+                                  rows={2}
+                                  placeholder="Напр. За прошлый год успешно закрыл 24 сделки. Аттестованный риэлтер Минюста РБ."
+                                  value={newEmpAchievements}
+                                  onChange={(e) => setNewEmpAchievements(e.target.value)}
+                                  className="w-full bg-white border border-stone-300 text-neutral-850 rounded-xl p-3.5 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-medium leading-relaxed"
+                                />
+                              </div>
                             </div>
 
                           </div>
@@ -4733,6 +4765,7 @@ const handleSaveEditEmployee = async () => {
                                   isDismissed: false,
                                   status: 'active',
                                   assignedManagerName: newEmpManager || updatedList[existingIndex].assignedManagerName,
+                                  description: newEmpDescription.trim() || undefined,
                                   achievements: newEmpAchievements.trim() || undefined
                                 };
                                 showCrmToast(`Данные сотрудника ${newEmpName.trim()} (${newEmpEmail.trim()}) обновлены!`, 'success');
@@ -4756,6 +4789,7 @@ const handleSaveEditEmployee = async () => {
                                   status: 'active',
                                   agencyName: 'ООО «АН Фаттория»',
                                   assignedManagerName: newEmpManager || undefined,
+                                  description: newEmpDescription.trim() || undefined,
                                   achievements: newEmpAchievements.trim() || undefined
                                 };
                                 updatedList = [...agentsList, newAgent];
@@ -4776,6 +4810,7 @@ const handleSaveEditEmployee = async () => {
                               setNewEmpPassword('');
                               setNewEmpPhotoUrl('');
                               setNewEmpPhotoFile(null);
+                              setNewEmpDescription('');
                               setNewEmpAchievements('');
                               setIsStaffFormExpanded(false);
                             }}
@@ -4916,9 +4951,9 @@ const handleSaveEditEmployee = async () => {
                                         </div>
 
                                         {/* Bio / Achievements */}
-                                        {agent.achievements && (
+                                        {(agent.description || agent.achievements) && (
                                           <div className="p-2.5 bg-purple-50/40 rounded-xl border border-purple-500/10 text-[10px] text-stone-600 line-clamp-2 leading-relaxed italic">
-                                            «{agent.achievements}»
+                                            «{agent.description || agent.achievements}»
                                           </div>
                                         )}
 
@@ -6840,7 +6875,7 @@ const handleSaveEditEmployee = async () => {
                             value={editEmpTelegram}
                             onChange={(e) => setEditEmpTelegram(e.target.value)}
                             className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
-                            placeholder="Напр. lapushinsky_rielt (если пусто — ссылка на общий Telegram агентства)"
+                            placeholder="Напр. lapushinsky_rielt (если пусто — ссылка на Telegram по номеру телефона)"
                           />
                         </div>
                       </div>
@@ -6965,18 +7000,33 @@ const handleSaveEditEmployee = async () => {
                       </div>
                     </div>
 
-                    {/* Achievements Textarea */}
-                    <div className="space-y-1.5 pt-3 border-t border-stone-100">
-                      <label className="block text-[10px] text-neutral-600 uppercase font-black">
-                        Достижения, сертификаты и краткая биография
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={editEmpAchievements}
-                        onChange={(e) => setEditEmpAchievements(e.target.value)}
-                        placeholder="Краткое описание профессиональных успехов для сайта..."
-                        className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl p-3 text-xs focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none leading-relaxed font-medium"
-                      />
+                    {/* Description & Achievements Textareas */}
+                    <div className="space-y-3 pt-3 border-t border-stone-100">
+                      <div className="space-y-1.5">
+                        <label className="block text-[10px] text-neutral-600 uppercase font-black">
+                          Описание риэлтера (текст в блоке «О специалисте» на сайте)
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={editEmpDescription}
+                          onChange={(e) => setEditEmpDescription(e.target.value)}
+                          placeholder="Напр.: Специализируется на продаже квартир, альтернативных сделках и юридическом сопровождении в Минске..."
+                          className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl p-3 text-xs focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none leading-relaxed font-medium"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-[10px] text-neutral-600 uppercase font-black">
+                          Достижения и сертификаты (опционально)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editEmpAchievements}
+                          onChange={(e) => setEditEmpAchievements(e.target.value)}
+                          placeholder="Краткое описание достижений и специализации..."
+                          className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl p-3 text-xs focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none leading-relaxed font-medium"
+                        />
+                      </div>
                     </div>
 
                   </div>

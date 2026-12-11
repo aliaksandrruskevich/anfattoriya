@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { execute, isDbMockMode, queryOne } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
+import { execute, isDbMockMode } from '@/lib/db';
 import { ensureAgentsTelegramColumn, getAgentById } from '@/lib/repository';
+import { getAgentSlug } from '@/lib/routes';
 import {
   getSessionAgent,
   isAdminRole,
@@ -103,7 +105,9 @@ export async function PUT(
         if (normalizedBody[key] !== undefined) {
           (current as any)[key] = ['isAdmin', 'isApproved', 'hasLeadsAccess', 'isDismissed'].includes(key)
             ? Boolean(normalizedBody[key])
-            : normalizedBody[key];
+            : normalizedBody[key] === null
+              ? undefined
+              : normalizedBody[key];
           changed = true;
         }
       }
@@ -115,6 +119,12 @@ export async function PUT(
         return NextResponse.json({ error: 'Нет полей для обновления' }, { status: 400 });
       }
       store.agents[idx] = current;
+      try {
+        revalidatePath('/');
+        revalidatePath('/nasha-komanda');
+        revalidatePath('/vybrat-agenta');
+        revalidatePath(`/rieltor/${getAgentSlug(current)}`);
+      } catch {}
       return NextResponse.json(sanitizeAgentForClient(current));
     }
 
@@ -146,17 +156,17 @@ export async function PUT(
     values.push(id);
     await execute(`UPDATE agents SET ${fields.join(', ')} WHERE id = ?`, values);
 
-    const updated = await queryOne(
-      `SELECT id, name, photo, role, experience, rating, phone, specialization,
-              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, telegram_username, achievements,
-              assignedManagerId, assignedManagerName, agencyName, description,
-              firstName, lastName, patronymic, objectsCount, status, isDismissed
-       FROM agents WHERE id = ? LIMIT 1`,
-      [id]
-    );
+    const updated = await getAgentById(id);
     if (!updated) {
       return NextResponse.json({ error: 'Агент не найден' }, { status: 404 });
     }
+
+    try {
+      revalidatePath('/');
+      revalidatePath('/nasha-komanda');
+      revalidatePath('/vybrat-agenta');
+      revalidatePath(`/rieltor/${getAgentSlug(updated)}`);
+    } catch {}
 
     return NextResponse.json(sanitizeAgentForClient(updated));
   } catch (error: any) {

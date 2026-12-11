@@ -48,9 +48,13 @@ export async function ensureAgentsTelegramColumn(): Promise<void> {
   if (isDbMockMode() || agentsTelegramColEnsured) return;
   try {
     const { db } = await import('./db');
-    const [cols] = await db.query(`SHOW COLUMNS FROM agents LIKE 'telegram_username'`);
-    if (!Array.isArray(cols) || cols.length === 0) {
+    const [tgCols] = await db.query(`SHOW COLUMNS FROM agents LIKE 'telegram_username'`);
+    if (!Array.isArray(tgCols) || tgCols.length === 0) {
       await db.execute(`ALTER TABLE agents ADD COLUMN telegram_username VARCHAR(255) NULL`);
+    }
+    const [descCols] = await db.query(`SHOW COLUMNS FROM agents LIKE 'description'`);
+    if (!Array.isArray(descCols) || descCols.length === 0) {
+      await db.execute(`ALTER TABLE agents ADD COLUMN description TEXT NULL`);
     }
     agentsTelegramColEnsured = true;
   } catch (err) {

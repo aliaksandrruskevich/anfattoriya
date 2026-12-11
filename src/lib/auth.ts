@@ -72,10 +72,14 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
 
 export function isAdminRole(agent: Partial<Agent> | Record<string, any> | null | undefined): boolean {
   if (!agent) return false;
+  const roleLower = String(agent.role || '').toLowerCase();
   return Boolean(
     agent.isAdmin ||
       String(agent.id || '').trim().toLowerCase() === 'admin' ||
-      String(agent.email || '').trim().toLowerCase() === 'anfattoriya@gmail.com'
+      String(agent.email || '').trim().toLowerCase() === 'anfattoriya@gmail.com' ||
+      roleLower.includes('администратор') ||
+      roleLower.includes('директор') ||
+      roleLower.includes('управляющий')
   );
 }
 
@@ -110,7 +114,7 @@ async function findActiveAgentById(agentId: string): Promise<Agent | null> {
 
   const row = await queryOne<any>(
     `SELECT id, name, photo, role, experience, rating, phone, specialization,
-            dealsCount, isAdmin, isApproved, hasLeadsAccess, email, achievements,
+            dealsCount, isAdmin, isApproved, hasLeadsAccess, email, telegram_username, achievements,
             assignedManagerId, assignedManagerName, agencyName, description,
             firstName, lastName, patronymic, objectsCount, userUuid, userId,
             contact, certNo, certDate, cardNo, status, isDismissed

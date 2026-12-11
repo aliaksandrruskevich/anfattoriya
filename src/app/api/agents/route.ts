@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { execute, isDbMockMode, queryOne } from '@/lib/db';
-import { ensureAgentsTelegramColumn, getAgents, getAllAgents } from '@/lib/repository';
+import { revalidatePath } from 'next/cache';
+import { execute, isDbMockMode } from '@/lib/db';
+import { ensureAgentsTelegramColumn, getAgentById, getAgents, getAllAgents } from '@/lib/repository';
+import { getAgentSlug } from '@/lib/routes';
 import { getSessionAgent, requireAdminSession, requireCrmSession } from '@/lib/auth';
 import { getMockStore } from '@/lib/mockStore';
 import {
@@ -157,14 +159,14 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    const created = await queryOne(
-      `SELECT id, name, photo, role, experience, rating, phone, specialization,
-              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, telegram_username, achievements,
-              assignedManagerId, assignedManagerName, agencyName, description,
-              firstName, lastName, patronymic, objectsCount, status, isDismissed
-       FROM agents WHERE id = ? LIMIT 1`,
-      [id]
-    );
+    const created = await getAgentById(id);
+
+    try {
+      revalidatePath('/');
+      revalidatePath('/nasha-komanda');
+      revalidatePath('/vybrat-agenta');
+      if (created) revalidatePath(`/rieltor/${getAgentSlug(created)}`);
+    } catch {}
 
     return NextResponse.json(created ? sanitizeAgentForClient(created) : { id }, { status: 201 });
   } catch (error: any) {

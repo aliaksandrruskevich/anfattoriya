@@ -329,10 +329,24 @@ export default function AgentProfilePage({
   const fullRealtorUrl = getAgentFullUrl(agent);
   const extra = agent as Agent & AgentExtras;
   const phoneDigits = (agent.phone || '').replace(/[^\d+]/g, '');
+  const rawPhoneDigits = (agent.phone || '').replace(/[^\d]/g, '');
+  const intlPhoneDigits =
+    rawPhoneDigits.length === 11 && rawPhoneDigits.startsWith('80')
+      ? `375${rawPhoneDigits.slice(2)}`
+      : rawPhoneDigits;
   const cleanTelegramUsername = normalizeTelegramUsername(agent.telegram_username || extra.telegram);
-  const telegramHref = cleanTelegramUsername
-    ? `https://t.me/${cleanTelegramUsername}`
-    : 'https://t.me/fattoriaminsk';
+  const rawTelegramFallback = String(agent.telegram_username || extra.telegram || '')
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\//i, '')
+    .replace(/@/g, '')
+    .split(/[/?#]/)[0]
+    .trim();
+  const resolvedTelegramUsername = cleanTelegramUsername || rawTelegramFallback;
+  const telegramHref = resolvedTelegramUsername
+    ? `https://t.me/${resolvedTelegramUsername}`
+    : intlPhoneDigits
+      ? `https://t.me/+${intlPhoneDigits}`
+      : 'https://t.me/fattoriaminsk';
 
   const nameParts = (agent.name || '').trim().split(/\s+/);
   const surname = nameParts[0] || '';
@@ -395,18 +409,43 @@ export default function AgentProfilePage({
         ? agent.rating.toFixed(1)
         : agent.rating || '5.0';
 
+  const SPEC_LABELS: Record<string, string> = {
+    sale: 'Продажа недвижимости',
+    rent: 'Аренда и обмены',
+    assessment: 'Оценка и консалтинг',
+    commercial: 'Коммерческая недвижимость',
+    houses: 'Дома и коттеджи',
+    all: 'Жилая и коммерческая недвижимость',
+  };
+
+  const propertySpecs = Array.from(
+    new Set(agentProperties.map((p) => TYPE_PLURAL[p.type] || 'Другое'))
+  ).slice(0, 4);
+
   const specializations =
     extra.specializations && extra.specializations.length > 0
       ? extra.specializations
-      : Array.from(new Set(agentProperties.map((p) => TYPE_PLURAL[p.type] || 'Другое'))).slice(0, 4);
+      : propertySpecs.length > 0
+        ? propertySpecs
+        : agent.specialization && SPEC_LABELS[agent.specialization]
+          ? [SPEC_LABELS[agent.specialization]]
+          : [];
 
   const serviceDistricts = Array.from(
     new Set(agentProperties.map((p) => p.district).filter(Boolean))
   ).slice(0, 3) as string[];
 
+  const agentDescription = (agent.description || '').trim();
+  const agentAchievements = (agent.achievements || '').trim();
+
   const bio =
-    extra.bio ||
+    agentDescription ||
+    (extra.bio || '').trim() ||
+    agentAchievements ||
     `${firstNameForText} сопровождает клиентов на каждом этапе сделки: подбирает объекты под задачу, проверяет документы, ведёт переговоры с продавцом и остаётся на связи вплоть до регистрации права собственности. Условия работы прозрачны, а каждый шаг понятен клиенту.`;
+
+  const extraAchievements =
+    agentAchievements && agentAchievements !== bio ? agentAchievements : '';
 
   type Figure = { value: string; unit?: string; label: string };
   const figures = [
@@ -683,10 +722,18 @@ export default function AgentProfilePage({
         <section className="pt-20 md:pt-28">
           <SectionHeading num="01" title="О специалисте" aside="Подход к работе" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            <div className="lg:col-span-7">
-              <p className="fp-display text-2xl md:text-[28px] leading-[1.45] text-neutral-800 first-letter:float-left first-letter:text-[88px] first-letter:leading-[0.78] first-letter:font-medium first-letter:mr-3 first-letter:mt-1.5 first-letter:text-purple-700">
+            <div className="lg:col-span-7 space-y-6">
+              <p className="fp-display text-2xl md:text-[28px] leading-[1.45] text-neutral-800 whitespace-pre-line first-letter:float-left first-letter:text-[88px] first-letter:leading-[0.78] first-letter:font-medium first-letter:mr-3 first-letter:mt-1.5 first-letter:text-purple-700">
                 {bio}
               </p>
+              {extraAchievements && (
+                <div className="border-l-2 border-purple-600 pl-4 py-1 text-sm text-stone-600 leading-relaxed whitespace-pre-line">
+                  <span className="block text-[10px] uppercase tracking-[0.25em] text-purple-700 font-bold mb-1">
+                    Достижения и сертификаты
+                  </span>
+                  {extraAchievements}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-5">
