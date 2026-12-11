@@ -15,6 +15,7 @@ import {
   sanitizeAgentForClient,
   sanitizeAgentForPublic,
 } from '@/lib/sanitize';
+import { normalizeIncomingAgentPhoto } from '@/lib/agentPhotoUpload';
 import bcrypt from 'bcryptjs';
 
 // GET /api/agents/[id] — один агент
@@ -76,6 +77,17 @@ export async function PUT(
     const normalizedBody: Record<string, any> = { ...body };
     if (normalizedBody.telegram_username !== undefined) {
       normalizedBody.telegram_username = normalizeTelegramUsername(normalizedBody.telegram_username) ?? null;
+    }
+    if (normalizedBody.photo !== undefined) {
+      try {
+        const resolvedPhoto = await normalizeIncomingAgentPhoto(id, normalizedBody.photo);
+        normalizedBody.photo = resolvedPhoto ? resolvedPhoto : null;
+      } catch (photoErr: any) {
+        return NextResponse.json(
+          { error: photoErr?.message || 'Некорректное изображение' },
+          { status: 400 }
+        );
+      }
     }
     if (body.name && typeof body.name === 'string') {
       const tokens = body.name.trim().split(/\s+/).filter(Boolean);

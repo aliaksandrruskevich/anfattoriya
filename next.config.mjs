@@ -9,7 +9,7 @@ const nextConfig = {
   //   ignoreBuildErrors: true,
   // },
 
-  productionBrowserSourceMaps: true,
+  productionBrowserSourceMaps: false,
 
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts', 'date-fns'],
@@ -81,6 +81,12 @@ const nextConfig = {
         source: '/photo/:path*',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/photo/agents/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
         ],
       },
       {

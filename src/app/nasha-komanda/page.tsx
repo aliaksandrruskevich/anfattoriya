@@ -1,23 +1,20 @@
-'use client';
-
 import React from 'react';
-import OurTeamPage from '@/components/OurTeamPage';
-import { useApp } from '@/app/Providers';
-import { useRouter } from 'next/navigation';
-import { getAgentUrl } from '@/lib/routes';
+import OurTeamClient from './OurTeamClient';
+import { getAgents } from '@/lib/repository';
+import { isRealtorAgent } from '@/lib/agentUtils';
+import { sanitizeAgentForPublic } from '@/lib/sanitize';
+import { isDbMockMode } from '@/lib/db';
+import { ensureMockRealtSynced } from '@/lib/data-service';
 
-export default function Page() {
-  const { agents, addLead } = useApp();
-  const router = useRouter();
-  const nav = (path: string) => router.push(path.startsWith('/') ? path : `/${path}`);
+export const dynamic = 'force-dynamic';
 
-  return (
-    <OurTeamPage 
-      activePage="nasha-komanda" 
-      navigateTo={nav} 
-      handleAddLead={addLead} 
-      agentsList={agents} 
-      onViewProfile={(a) => router.push(getAgentUrl(a))} 
-    />
-  );
+export default async function Page() {
+  if (isDbMockMode()) {
+    await ensureMockRealtSynced();
+  }
+
+  const allAgents = await getAgents();
+  const realtors = allAgents.filter(isRealtorAgent).map(sanitizeAgentForPublic);
+
+  return <OurTeamClient initialAgents={realtors} />;
 }

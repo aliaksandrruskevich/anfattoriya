@@ -211,6 +211,15 @@ export function isPublicProperty(prop: Property): boolean {
   return true;
 }
 
+function safeAgentPhoto(photo: string | undefined): string | undefined {
+  if (!photo) return photo;
+  const trimmed = photo.trim();
+  if (trimmed.startsWith('data:')) {
+    return '/photo/logo.png';
+  }
+  return trimmed;
+}
+
 /**
  * Strips authentication/private fields from Agent for authenticated CRM client use.
  */
@@ -218,6 +227,7 @@ export function sanitizeAgentForClient(agent: Agent): Agent {
   const { password: _password, ...rest } = agent as Agent & { password?: string };
   return {
     ...rest,
+    photo: safeAgentPhoto(agent.photo) || '/photo/logo.png',
     isAdmin: Boolean(agent.isAdmin),
     isApproved: Boolean(agent.isApproved),
     hasLeadsAccess: Boolean(agent.hasLeadsAccess),
@@ -246,6 +256,7 @@ export function sanitizeAgentForPublic(agent: Agent): Agent {
 
   return {
     ...publicAgent,
+    photo: safeAgentPhoto(agent.photo) || '/photo/logo.png',
     isApproved: Boolean(agent.isApproved),
     isDismissed: Boolean(agent.isDismissed),
   };

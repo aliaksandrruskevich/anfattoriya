@@ -69,7 +69,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'первомайск',
     keywords: ['первомайск', 'уручь', 'восток', 'волгоградск', 'маяк минска', 'мстиславца', 'независимости, 8', 'независимости, 9', 'независимости, 1', 'руссиянова', 'никифорова', 'шафарнянск', 'шугаева', 'городецк', 'гинтовта', 'кедышко', 'толбухина', 'калиновского', 'академгородок', 'великий лес', 'военный городок', 'севастопольск', 'макаенка', 'филимонова', 'скорины', 'борисоглебск'],
-    photoUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-city.jpg'
   },
   {
     id: 'sovetskij',
@@ -109,7 +109,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'советск',
     keywords: ['советск', 'комаровк', 'якуба коласа', 'зеленый луг', 'цнянск', 'сурганова', 'богданович', 'куйбышев', 'веры хоружей', 'красная', 'беды', 'восточн', 'гамарника', 'мирошниченко', 'логойский тракт', 'карастояновой', 'кропоткина', 'кульман', 'золотая горка', 'козлова'],
-    photoUrl: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80'
+    photoUrl: '/photo/hero-architecture.jpg'
   },
   {
     id: 'centralnyj',
@@ -149,7 +149,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'центральн',
     keywords: ['центральн', 'лебяж', 'победителей', 'сторожевск', 'троицк', 'немиг', 'ратомск', 'мястровск', 'нарочанск', 'ильянск', 'княгининск', 'тимирязева', 'машерова', 'веснянк', 'дрозды', 'олимпик парк', 'лазурит', 'браславск', 'зацень', 'новинки', 'раковск', 'интернациональн', 'комсомольск', 'радужн', 'грибоедова', 'гвардейская'],
-    photoUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-building.jpg'
   },
   {
     id: 'moskovskij',
@@ -185,7 +185,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'московск',
     keywords: ['московск', 'грушевк', 'михалово', 'петровщин', 'малиновк', 'юго-запад', 'дзержинск', 'любимова', 'правды', 'звязда', 'голубева', 'алибегова', 'рафиева', 'есенина', 'космонавтов', 'громова', 'слободск', 'чюрлениса', 'каролинск', 'семашко', 'щорса', 'папанина', 'грушевск', 'железнодорожн', 'брилевич', 'розы люксембург', 'карла либкнехта'],
-    photoUrl: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-apartment.jpg'
   },
   {
     id: 'frunzenskij',
@@ -221,7 +221,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'фрунзенск',
     keywords: ['фрунзенск', 'каменная горка', 'каменногорск', 'сухарев', 'кунцевщин', 'спортивн', 'пушкинск', 'молодежн', 'запад', 'красный бор', 'домбровк', 'масюковщин', 'притыцкого', 'лобанка', 'шарангович', 'горесткого', 'скрипникова', 'панченко', 'янковского', 'неманская', 'налибокская', 'люцинская', 'лидская', 'колесникова', 'матусевича', 'ольшевского', 'жудро', 'сердича', 'бельского', 'пономаренко', 'одинцова', 'якубовского', 'бурдейного', 'тимошенко', 'кальварийск'],
-    photoUrl: 'https://images.unsplash.com/photo-1574362848149-11496d93a7c7?auto=format&fit=crop&w=1000&q=80'
+    photoUrl: '/photo/hero-flat.jpg'
   },
   {
     id: 'oktyabrskij',
@@ -257,7 +257,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'октябрьск',
     keywords: ['октябрьск', 'минск-мир', 'минск мир', 'minsk world', 'курасовщин', 'аэродромн', 'ковальская слобода', 'немаршанский', 'братская', 'николы теслы', 'белградская', 'лученка', 'савицкого', 'левина', 'алферова', 'кижеватова', 'казинца', 'корженевского', 'брестская', 'серова', 'асаналиева', 'воронянского', 'могилевская', 'чкалова', 'жуковского', 'сокол', 'бакинская', 'володько'],
-    photoUrl: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-construction.jpg'
   },
   {
     id: 'leninskij',
@@ -293,7 +293,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'ленинск',
     keywords: ['ленинск', 'лошиц', 'серебрянк', 'карла маркса', 'кирова', 'ульяновск', 'красноармейск', 'маяковск', 'денисовск', 'игуменск', 'прушинских', 'лучины', 'шпилевского', 'дроздовича', 'гашкевича', 'рокоссовского', 'горовца', 'якубова', 'малинина'],
-    photoUrl: 'https://images.unsplash.com/photo-1448630360428-65456885c650?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-house.jpg'
   },
   {
     id: 'zavodskoj',
@@ -329,7 +329,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'заводск',
     keywords: ['заводск', 'чижовк', 'шабаны', 'автозавод', 'ангарск', 'ташкентск', 'голодеда', 'уборевича', 'нестерова', 'герасименко', 'байкальск', 'илимск', 'селицкого', 'бачило', 'ротмистрова', 'кабушкина', 'плеханова'],
-    photoUrl: 'https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-city.jpg'
   },
   {
     id: 'partizanskij',
@@ -365,7 +365,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'партизанск',
     keywords: ['партизанск', 'тракторн', 'степянк', 'дражн', 'захарова', 'пулихова', 'долгобродск', 'кошевого', 'грицевца', 'клумова', 'чеботарева', 'ваупшасова', 'карвата', 'связистов', 'геологическ', 'первомайская, '],
-    photoUrl: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-interior.jpg'
   },
   {
     id: 'minskij-rajon',
@@ -400,7 +400,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'минский',
     keywords: ['минский р', 'минский район', 'копище', 'новая боровая', 'боровлян', 'колодищ', 'сениц', 'тарасово', 'ратомк', 'жданович', 'заславл', 'раубич', 'острошицк', 'фанипол', 'хатежин', 'прилесь', 'минская обл'],
-    photoUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'
+    photoUrl: '/photo/hero-cottage.jpg'
   },
   {
     id: 'uruchie',
@@ -437,7 +437,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'уручь',
     keywords: ['уручь', 'руссиянова', 'никифорова', 'шафарнянск', 'шугаева', 'городецк', 'гинтовта', 'великий лес', 'военный городок', 'музей валунов'],
-    photoUrl: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-apartment.jpg'
   },
   {
     id: 'minsk-mir',
@@ -474,7 +474,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'мир',
     keywords: ['минск-мир', 'минск мир', 'minsk world', 'братская', 'николы теслы', 'белградская', 'лученка', 'савицкого', 'левина', 'алферова', 'аэродромная'],
-    photoUrl: 'https://images.unsplash.com/photo-1515263487990-61b07816b324?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-building.jpg'
   },
   {
     id: 'novaya-borovaya',
@@ -511,7 +511,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'боров',
     keywords: ['новая боровая', 'копище', 'авиационная', 'нескучный сад', 'кедровый', 'сосновый', 'центральный парк'],
-    photoUrl: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-cottage.jpg'
   },
   {
     id: 'lebyazhij',
@@ -548,7 +548,7 @@ export const MINSK_DISTRICTS_DATA: DistrictInfo[] = [
     ],
     searchFilter: 'лебяж',
     keywords: ['лебяж', 'ратомская', 'мястровская', 'нарочанская', 'ильянская', 'княгининская', 'олимпик парк', 'лазурит', 'браславский', 'дрозды'],
-    photoUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80'
+    photoUrl: '/photo/hero-architecture.jpg'
   }
 ];
 

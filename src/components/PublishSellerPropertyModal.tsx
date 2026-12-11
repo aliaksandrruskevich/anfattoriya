@@ -54,34 +54,34 @@ export const PublishSellerPropertyModal: React.FC<PublishSellerPropertyModalProp
     switch (type) {
       case 'house':
         return [
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80'
+          '/photo/hero-cottage.jpg',
+          '/photo/hero-house.jpg',
+          '/photo/dom.jpg',
+          '/photo/hero-architecture.jpg'
         ];
       case 'commercial':
         return [
-          'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1200&q=80'
+          '/photo/hero-office.jpg',
+          '/photo/hero-coworking.jpg',
+          '/photo/hero-building.jpg',
+          '/photo/hero-city.jpg'
         ];
       case 'plot':
         return [
-          'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=80'
+          '/photo/hero-land.jpg',
+          '/photo/hero-cottage.jpg',
+          '/photo/hero-house.jpg',
+          '/photo/dom.jpg'
         ];
       case 'apartment':
       default:
         return [
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80',
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80'
+          '/photo/hero-apartment.jpg',
+          '/photo/hero-interior.jpg',
+          '/photo/hero-flat.jpg',
+          '/photo/hero-renovation.jpg',
+          '/photo/hero-building.jpg',
+          '/photo/hero-city.jpg'
         ];
     }
   };

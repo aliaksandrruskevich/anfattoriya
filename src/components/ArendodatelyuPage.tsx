@@ -193,7 +193,7 @@ export default function ArendodatelyuPage({ activePage, navigateTo, handleAddLea
     <div className="animate-fade-in" style={{ fontFamily: 'Raleway, sans-serif' }}>
 
       {/* ================= HERO ================= */}
-      <div className="relative min-h-[92vh] flex items-center overflow-hidden" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=2070')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="relative min-h-[92vh] flex items-center overflow-hidden" style={{ backgroundImage: `url('/photo/hero-building.jpg')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/55 to-black/90" />
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-32">
           <div className="max-w-3xl">

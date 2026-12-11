@@ -256,7 +256,7 @@ export default function SellerKanbanPipeline({
       size: `${(Math.random() * 2 + 0.5).toFixed(1)} МБ`,
       type: uploadFileType,
       url: uploadFileType === 'photo' 
-        ? 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'
+        ? '/photo/hero-apartment.jpg'
         : '#',
       uploadedAt: new Date().toLocaleDateString('ru-RU')
     };

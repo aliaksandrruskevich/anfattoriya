@@ -47,7 +47,7 @@ export default function ServicesPage({ activePage, navigateTo, handleAddLead }: 
             </div>
             <div className="border border-dashed border-neutral-500 p-3 lg:p-4 flex items-center justify-center min-h-[320px] relative"
               style={{ borderLeft: 'none', borderRight: '1px dashed #737373', borderBottom: '1px dashed #737373' }}>
-              <Image src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200" alt="Интерьер квартиры" width={600} height={400} className="w-full h-full object-cover" />
+              <Image src="/photo/hero-interior.jpg" alt="Интерьер квартиры" width={600} height={400} className="w-full h-full object-cover" />
             </div>
             <div className="border border-dashed border-neutral-500 p-6 lg:p-8 flex flex-col min-h-[320px]"
               style={{ borderLeft: 'none', borderBottom: '1px dashed #737373' }}>

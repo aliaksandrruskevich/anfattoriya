@@ -177,7 +177,7 @@ export default function ConsultationCostPage({ activePage, navigateTo, handleAdd
                   <span>Расчёт</span>
                 </button>
                 <a
-                  href="https://t.me/fattoriaby"
+                  href="https://t.me/fattoriaminsk"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 py-2 px-3 text-[11px] font-semibold uppercase tracking-wider rounded-xl border border-stone-300 bg-white hover:border-purple-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
@@ -581,7 +581,7 @@ export default function ConsultationCostPage({ activePage, navigateTo, handleAdd
                   <span>Viber</span>
                 </a>
                 <a
-                  href="https://t.me/fattoriaby"
+                  href="https://t.me/fattoriaminsk"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 py-3 px-3 text-[11px] font-semibold uppercase tracking-wider rounded-xl border border-stone-300 bg-white hover:border-purple-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer"

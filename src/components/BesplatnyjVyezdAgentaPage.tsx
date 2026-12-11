@@ -110,7 +110,7 @@ export default function BesplatnyjVyezdAgentaPage({
       {/* ================= HERO BANNER ================= */}
       <div className="relative min-h-[90vh] flex items-center overflow-hidden bg-stone-950">
         <Image
-          src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80&w=2000"
+          src="/photo/rielter.jpg"
           alt="Выезд риэлтера на ваш объект"
           fill
           priority

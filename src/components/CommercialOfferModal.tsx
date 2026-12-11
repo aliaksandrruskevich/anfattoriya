@@ -136,7 +136,7 @@ export default function CommercialOfferModal({
       : [
           property.photo ||
             property.image ||
-            'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80',
+            '/photo/hero-apartment.jpg',
         ];
 
   const recipientName = clientName.trim() || 'Уважаемый клиент';

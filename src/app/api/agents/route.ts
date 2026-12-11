@@ -10,6 +10,7 @@ import {
   sanitizeAgentForClient,
   sanitizeAgentForPublic,
 } from '@/lib/sanitize';
+import { normalizeIncomingAgentPhoto } from '@/lib/agentPhotoUpload';
 import bcrypt from 'bcryptjs';
 
 // GET /api/agents?all=true — список агентов
@@ -58,6 +59,17 @@ export async function POST(request: NextRequest) {
     const derivedPatronymic = body.patronymic ?? (nameTokens.length >= 3 ? nameTokens.slice(2).join(' ') : undefined);
     const telegramUsername = normalizeTelegramUsername(body.telegram_username);
 
+    let normalizedPhoto: string | undefined;
+    try {
+      normalizedPhoto = await normalizeIncomingAgentPhoto(id, body.photo);
+    } catch (photoErr: any) {
+      return NextResponse.json(
+        { error: photoErr?.message || 'Некорректное изображение' },
+        { status: 400 }
+      );
+    }
+    const finalPhoto = normalizedPhoto || '/photo/logo.png';
+
     const hashedPassword =
       body.password && String(body.password).trim()
         ? await bcrypt.hash(String(body.password).trim(), 10)
@@ -77,7 +89,7 @@ export async function POST(request: NextRequest) {
       const newRecord = {
         id,
         name: String(body.name),
-        photo: body.photo || '/photo/logo.png',
+        photo: finalPhoto,
         role: body.role || 'Аттестованный риэлтер',
         experience: body.experience ?? undefined,
         rating: Number(body.rating ?? 5),
@@ -125,7 +137,7 @@ export async function POST(request: NextRequest) {
       [
         id,
         body.name,
-        body.photo || '/photo/logo.png',
+        finalPhoto,
         body.role || 'Аттестованный риэлтер',
         body.experience ?? null,
         body.rating ?? 5,

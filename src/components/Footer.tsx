@@ -81,7 +81,7 @@ const FORM_TEXTS: Record<string, { title: string; subtitle: string }> = {
 };
 
 const SOCIALS = [
-  { icon: Send, href: 'https://t.me/fattoriaby', label: 'Telegram' },
+  { icon: Send, href: 'https://t.me/fattoriaminsk', label: 'Telegram' },
   { icon: MessageCircle, href: `viber://chat?number=${PHONE_LINK}`, label: 'Viber' },
   { icon: Instagram, href: 'https://instagram.com/fattoria.by', label: 'Instagram' },
 ];

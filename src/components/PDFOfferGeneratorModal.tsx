@@ -131,7 +131,7 @@ export const PDFOfferGeneratorModal: React.FC<PDFOfferGeneratorModalProps> = ({
       : [
           selectedProperty.photo ||
             selectedProperty.image ||
-            'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80',
+            '/photo/hero-apartment.jpg',
         ];
 
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
