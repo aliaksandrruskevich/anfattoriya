@@ -9,15 +9,7 @@ export const paper = '#FAF8FC';
 export const displayFont = "'Cormorant Garamond', 'Raleway', serif";
 
 export function useFonts() {
-  useEffect(() => {
-    if (document.getElementById('fp-luxury-fonts')) return;
-    const link = document.createElement('link');
-    link.id = 'fp-luxury-fonts';
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap';
-    document.head.appendChild(link);
-  }, []);
+  // Шрифты загружаются локально через @font-face в globals.css
 }
 
 interface RevealProps {

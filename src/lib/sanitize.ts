@@ -121,6 +121,25 @@ export function isValidPhone(phone: unknown): boolean {
 }
 
 /**
+ * Normalizes a Telegram username (strips leading @ or t.me/ URL prefixes) and validates it.
+ * Returns clean username (letters, digits, underscores, 3..64 chars) or undefined if empty/invalid.
+ */
+export function normalizeTelegramUsername(raw: unknown): string | undefined {
+  if (!raw) return undefined;
+  let val = String(raw).trim();
+  if (!val) return undefined;
+  val = val
+    .replace(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\//i, '')
+    .replace(/^@+/, '')
+    .split(/[/?#]/)[0]
+    .trim();
+  if (!/^[a-zA-Z0-9_]{3,64}$/.test(val)) {
+    return undefined;
+  }
+  return val;
+}
+
+/**
  * Validates an external URL against allowed hosts and blocks SSRF targets
  * (localhost, loopback, link-local 169.254.0.0/16, private IPv4/IPv6 ranges).
  */

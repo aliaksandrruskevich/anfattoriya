@@ -1,23 +1,10 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPropertyBySlug, getAllPropertySlugs } from '@/lib/data-service';
+import { getPropertyBySlug } from '@/lib/data-service';
 import ObjectPageClient from './ObjectPageClient';
 
-// Обновлять карточку объекта раз в час
-export const revalidate = 3600;
-
-// Разрешить рендер новых slug'ов без ребилда
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  try {
-    const slugs = await getAllPropertySlugs();
-    return slugs.map((slug) => ({ slug }));
-  } catch (e) {
-    console.error('[generateStaticParams] Error:', e);
-    return [];
-  }
-}
+// Всегда проверяем актуальный статус объекта в БД (чтобы архивные сразу отдавали 404)
+export const dynamic = 'force-dynamic';
 
 /**
  * Формирует читаемый заголовок объекта по типу.

@@ -14,7 +14,6 @@ const REALT_FEED_URL = process.env.REALT_FEED_URL || '';
 const FETCH_TIMEOUT_MS = 30 * 1000;
 const MOCK_FETCH_TIMEOUT_MS = 8 * 1000;
 const MOCK_SYNC_TTL_MS = 15 * 60 * 1000;
-const ARCHIVE_THRESHOLD_MINUTES = 5;
 
 const globalForSync = globalThis as unknown as {
   __mockSyncPromise?: Promise<{ ok: boolean; count: number; error?: string }> | null;
@@ -370,32 +369,58 @@ export async function syncRealtToDb(): Promise<{ ok: boolean; count: number; err
   }
 
   // ==================== АВТОАРХИВАЦИЯ ====================
-  // Объекты, которые есть в БД, но не пришли в этом синке — архивируем.
-  // ВАЖНО: запускаем только если синк прошёл без ошибок (failed === 0).
-  // Иначе можно заархивировать объекты, которые просто не успели обновиться.
-  if (failed > 0) {
+  // Объекты с sourceType = 'realt', которые больше не присутствуют в XML-фиде,
+  // переводим в status = 'archived', isPublished = 0.
+  // Запускаем, если распарсено достаточно объектов и успешных > половины (защита от битого фида),
+  // не блокируя архивацию из-за единичной ошибки одного объявления.
+  const feedExternalIds = Array.from(
+    new Set(parsed.properties.map((p) => String(p.id || '').trim()).filter(Boolean))
+  );
+
+  if (feedExternalIds.length === 0 || upserted < Math.ceil(parsed.properties.length / 2)) {
     console.warn(
-      `[Realt.by Sync] ⚠️ Синк с ошибками (${failed} из ${parsed.properties.length}), ` +
+      `[Realt.by Sync] ⚠️ Слишком мало успешных записей (${upserted} из ${parsed.properties.length}), ` +
         `автоархивация пропущена — чтобы не заархивировать объекты ложно`
     );
   } else {
     try {
-      const result = await execute(
-        `UPDATE properties
-         SET status = 'archived', isPublished = 0, updatedAt = UTC_TIMESTAMP()
+      const placeholders = feedExternalIds.map(() => '?').join(', ');
+      const toArchive = await query(
+        `SELECT id, slug FROM properties
          WHERE sourceType = 'realt'
            AND status = 'active'
-           AND updatedAt < DATE_SUB(
-             (SELECT MAX(updatedAt) FROM (SELECT * FROM properties) AS t WHERE sourceType = 'realt'),
-             INTERVAL ? MINUTE
-           )`,
-        [ARCHIVE_THRESHOLD_MINUTES]
+           AND (externalId IS NULL OR externalId NOT IN (${placeholders}))`,
+        feedExternalIds
       );
-      const affected = (result as any)?.affectedRows ?? 0;
-      if (affected > 0) {
-        console.log(`[Realt.by Sync] 🗑️  Архивировано ${affected} объектов (нет в фиде)`);
+
+      if (toArchive.length > 0) {
+        const result = await execute(
+          `UPDATE properties
+           SET status = 'archived', isPublished = 0, updatedAt = UTC_TIMESTAMP()
+           WHERE sourceType = 'realt'
+             AND status = 'active'
+             AND (externalId IS NULL OR externalId NOT IN (${placeholders}))`,
+          feedExternalIds
+        );
+        const affected = (result as any)?.affectedRows ?? toArchive.length;
+        console.log(`[Realt.by Sync] 🗑️  Архивировано ${affected} объектов (удалены из фида Realt.by)`);
       } else {
         console.log('[Realt.by Sync] ✅ Архивация: нечего архивировать');
+      }
+
+      try {
+        const { revalidatePath } = await import('next/cache');
+        revalidatePath('/');
+        revalidatePath('/catalog');
+        revalidatePath('/sitemap.xml');
+        revalidatePath('/api/properties');
+        revalidatePath('/api/realt/properties');
+        for (const row of toArchive) {
+          if (row.slug) revalidatePath(`/object/${row.slug}`);
+          if (row.id) revalidatePath(`/object/${row.id}`);
+        }
+      } catch {
+        // Вызов вне Next.js request store (например, из CLI/instrumentation) — игнорируем
       }
     } catch (e: any) {
       console.error('[Realt.by Sync] ⚠️ Ошибка автоархивации:', e.message);

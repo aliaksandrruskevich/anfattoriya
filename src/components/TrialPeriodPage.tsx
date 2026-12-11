@@ -43,16 +43,6 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
   const [formPhone, setFormPhone] = useState('');
 
   useEffect(() => {
-    if (document.getElementById('hp-fonts')) return;
-    const link = document.createElement('link');
-    link.id = 'hp-fonts';
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:wght@300;400;500;600;700&display=swap';
-    document.head.appendChild(link);
-  }, []);
-
-  useEffect(() => {
     const els = TOC_ITEMS.map((t) => document.getElementById(t.id)).filter(Boolean) as HTMLElement[];
     if (!els.length) return;
     const io = new IntersectionObserver(
@@ -119,7 +109,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
   ];
 
   const faqItems = [
-    { q: 'Можно ли отказаться после тест-драйва?', a: 'Да. Вы получаете объективную картину рынка и детальную аналитику. Программа создана, чтобы дать вам полную прозрачность и уверенность перед принятием решения.' },
+    { q: 'Можно ли отказаться после 15 дней работы по договору?', a: 'Мы подписываем договор на 15 дней. Если за это время клиент не удовлетворен результатом, он может расторгнуть договор без каких-либо обязательств. Мы работаем прозрачно и уверены в качестве наших услуг.' },
     { q: 'Почему вы можете продать дороже?', a: 'Потому что мы не просто публикуем объявления, а создаём конкуренцию между покупателями. Реальные данные сделок рынка, эксклюзивный маркетинг и тактика переговоров защищают вашу цену.' },
     { q: 'Зачем нужен риэлтер, если есть площадки объявлений?', a: 'Площадки дают просмотры. Эксперт создаёт сделку — превращает холодные просмотры в реальные офферы, отсеивает несерьёзных клиентов и ведёт переговоры до конца.' },
     { q: 'Что входит в премиальную программу?', a: 'Глубокий анализ объекта, премиальная фото- и видеосъёмка, стратегия создания спроса, реклама на 8+ площадках, полное юридическое сопровождение и личный менеджер на всех этапах.' },
@@ -171,7 +161,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
               className="text-[17px] lg:text-[21px] font-light leading-relaxed max-w-3xl mb-8 text-white/90"
               style={{ textShadow: '0 2px 12px rgba(0,0,0,0.8)' }}
             >
-              За 15 дней узнайте реальную цену вашего объекта и получите первые предложения от покупателей — с персональной стратегией, аналитикой рынка и командой экспертов.
+              Мы подписываем договор на 15 дней. Если за это время клиент не удовлетворен результатом, он может расторгнуть договор без каких-либо обязательств. Мы работаем прозрачно и уверены в качестве наших услуг.
             </p>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-6 border-t border-white/20 text-[11px] uppercase tracking-[0.18em] text-white/80">
@@ -251,7 +241,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                 <Award className="w-4 h-4" /> Тест-драйв
               </div>
               <p className="text-xs leading-relaxed text-stone-600">
-                Программа для собственников, которые хотят увидеть результат до подписания договора.
+                Мы подписываем договор на 15 дней. Если за это время клиент не удовлетворен результатом, он может расторгнуть договор без каких-либо обязательств. Мы работаем прозрачно и уверены в качестве наших услуг.
               </p>
             </div>
           </aside>
@@ -301,7 +291,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                 Что вы получите
               </h2>
               <p className="text-stone-600 text-[16px] leading-relaxed mb-8 font-light">
-                Концентрат премиальных услуг, который показывает полную картину рынка ещё до решения о продаже.
+                Концентрат премиальных услуг по договору на 15 дней, который показывает реальный спрос и защищает ваши интересы на каждом этапе.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -486,7 +476,7 @@ export default function TrialPeriodPage({ navigateTo = () => {}, handleAddLead =
                 Получить стратегию
               </h3>
               <p className="text-xs text-stone-500 mb-6 font-light leading-relaxed">
-                Оставьте контактный номер — специалист свяжется и расскажет, как проходит программа.
+                Оставьте контактный номер — специалист свяжется и расскажет об условиях договора на 15 дней.
               </p>
 
               {leadSent ? (

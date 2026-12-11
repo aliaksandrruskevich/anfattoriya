@@ -13,6 +13,7 @@ export interface Agent {
   hasLeadsAccess?: boolean;
   password?: string;
   email?: string;
+  telegram_username?: string;
   achievements?: string;
   assignedManagerId?: string;
   assignedManagerName?: string;

@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { execute, isDbMockMode, queryOne } from '@/lib/db';
-import { getAgentById } from '@/lib/repository';
+import { ensureAgentsTelegramColumn, getAgentById } from '@/lib/repository';
 import {
   getSessionAgent,
   isAdminRole,
@@ -8,7 +8,11 @@ import {
   requireCrmSession,
 } from '@/lib/auth';
 import { getMockStore } from '@/lib/mockStore';
-import { sanitizeAgentForClient, sanitizeAgentForPublic } from '@/lib/sanitize';
+import {
+  normalizeTelegramUsername,
+  sanitizeAgentForClient,
+  sanitizeAgentForPublic,
+} from '@/lib/sanitize';
 import bcrypt from 'bcryptjs';
 
 // GET /api/agents/[id] — один агент
@@ -56,18 +60,21 @@ export async function PUT(
 
     const adminAllowed = [
       'name', 'photo', 'role', 'experience', 'rating', 'phone', 'specialization',
-      'dealsCount', 'isAdmin', 'isApproved', 'hasLeadsAccess', 'email',
+      'dealsCount', 'isAdmin', 'isApproved', 'hasLeadsAccess', 'email', 'telegram_username',
       'achievements', 'agencyName', 'description', 'firstName', 'lastName',
       'patronymic', 'objectsCount', 'contact', 'certNo', 'certDate', 'cardNo',
       'status', 'isDismissed',
     ];
     const selfAllowed = [
-      'name', 'photo', 'role', 'experience', 'phone', 'specialization',
+      'name', 'photo', 'role', 'experience', 'phone', 'specialization', 'telegram_username',
       'achievements', 'description', 'firstName', 'lastName', 'patronymic', 'contact',
     ];
     const allowed = isAdmin ? adminAllowed : selfAllowed;
 
     const normalizedBody: Record<string, any> = { ...body };
+    if (normalizedBody.telegram_username !== undefined) {
+      normalizedBody.telegram_username = normalizeTelegramUsername(normalizedBody.telegram_username) ?? null;
+    }
     if (body.name && typeof body.name === 'string') {
       const tokens = body.name.trim().split(/\s+/).filter(Boolean);
       if (tokens.length >= 2) {
@@ -111,6 +118,8 @@ export async function PUT(
       return NextResponse.json(sanitizeAgentForClient(current));
     }
 
+    await ensureAgentsTelegramColumn();
+
     const fields: string[] = [];
     const values: any[] = [];
 
@@ -139,7 +148,7 @@ export async function PUT(
 
     const updated = await queryOne(
       `SELECT id, name, photo, role, experience, rating, phone, specialization,
-              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, achievements,
+              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, telegram_username, achievements,
               assignedManagerId, assignedManagerName, agencyName, description,
               firstName, lastName, patronymic, objectsCount, status, isDismissed
        FROM agents WHERE id = ? LIMIT 1`,

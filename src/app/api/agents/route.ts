@@ -1,9 +1,13 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { execute, isDbMockMode, queryOne } from '@/lib/db';
-import { getAgents, getAllAgents } from '@/lib/repository';
+import { ensureAgentsTelegramColumn, getAgents, getAllAgents } from '@/lib/repository';
 import { getSessionAgent, requireAdminSession, requireCrmSession } from '@/lib/auth';
 import { getMockStore } from '@/lib/mockStore';
-import { sanitizeAgentForClient, sanitizeAgentForPublic } from '@/lib/sanitize';
+import {
+  normalizeTelegramUsername,
+  sanitizeAgentForClient,
+  sanitizeAgentForPublic,
+} from '@/lib/sanitize';
 import bcrypt from 'bcryptjs';
 
 // GET /api/agents?all=true — список агентов
@@ -50,6 +54,7 @@ export async function POST(request: NextRequest) {
     const derivedLastName = body.lastName ?? (nameTokens.length >= 2 ? nameTokens[0] : undefined);
     const derivedFirstName = body.firstName ?? (nameTokens.length >= 2 ? nameTokens[1] : undefined);
     const derivedPatronymic = body.patronymic ?? (nameTokens.length >= 3 ? nameTokens.slice(2).join(' ') : undefined);
+    const telegramUsername = normalizeTelegramUsername(body.telegram_username);
 
     const hashedPassword =
       body.password && String(body.password).trim()
@@ -82,6 +87,7 @@ export async function POST(request: NextRequest) {
         hasLeadsAccess: Boolean(body.hasLeadsAccess),
         password: hashedPassword,
         email: body.email ?? undefined,
+        telegram_username: telegramUsername,
         achievements: body.achievements ?? undefined,
         assignedManagerId: body.assignedManagerId ?? undefined,
         assignedManagerName: body.assignedManagerName ?? undefined,
@@ -104,14 +110,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(sanitizeAgentForClient(newRecord), { status: 201 });
     }
 
+    await ensureAgentsTelegramColumn();
+
     await execute(
       `INSERT INTO agents (
         id, name, photo, role, experience, rating, phone, specialization,
-        dealsCount, isAdmin, isApproved, hasLeadsAccess, password, email,
+        dealsCount, isAdmin, isApproved, hasLeadsAccess, password, email, telegram_username,
         achievements, assignedManagerId, assignedManagerName, agencyName,
         description, firstName, lastName, patronymic, objectsCount,
         userUuid, userId, contact, certNo, certDate, cardNo, status, isDismissed, reviews
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         body.name,
@@ -127,6 +135,7 @@ export async function POST(request: NextRequest) {
         body.hasLeadsAccess ? 1 : 0,
         hashedPassword ?? null,
         body.email ?? null,
+        telegramUsername ?? null,
         body.achievements ?? null,
         body.assignedManagerId ?? null,
         body.assignedManagerName ?? null,
@@ -150,7 +159,7 @@ export async function POST(request: NextRequest) {
 
     const created = await queryOne(
       `SELECT id, name, photo, role, experience, rating, phone, specialization,
-              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, achievements,
+              dealsCount, isAdmin, isApproved, hasLeadsAccess, email, telegram_username, achievements,
               assignedManagerId, assignedManagerName, agencyName, description,
               firstName, lastName, patronymic, objectsCount, status, isDismissed
        FROM agents WHERE id = ? LIMIT 1`,

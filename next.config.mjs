@@ -89,6 +89,13 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
+      // Локальные шрифты в /public/fonts
+      {
+        source: '/fonts/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
       // Статические шрифты и изображения в корне /public
       {
         source: '/:staticFile(.*\\.woff2|.*\\.woff|.*\\.ttf|.*\\.otf|.*\\.eot|.*\\.webp|.*\\.avif|.*\\.jpg|.*\\.jpeg|.*\\.png|.*\\.gif)',

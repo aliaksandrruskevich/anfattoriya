@@ -25,6 +25,7 @@ import { getAgentUrl, getAgentFullUrl } from '../lib/routes';
 import { getAgentReviews, saveAgentReviews, AgentReview } from '../utils/reviewsManager';
 import { blurActiveElement, scrollToTopAfterSubmit } from '../lib/scrollUtils';
 import { isSamePersonName } from '../lib/agentUtils';
+import { normalizeTelegramUsername } from '../lib/sanitize';
 
 interface AgentProfilePageProps {
   agent: Agent;
@@ -67,7 +68,6 @@ const typeSingular = (type?: string) =>
 const FALLBACK_IMG = '/photo/logo.png';
 
 const DISPLAY_FONT_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
 .fp-display { font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif; }
 `;
 
@@ -329,6 +329,10 @@ export default function AgentProfilePage({
   const fullRealtorUrl = getAgentFullUrl(agent);
   const extra = agent as Agent & AgentExtras;
   const phoneDigits = (agent.phone || '').replace(/[^\d+]/g, '');
+  const cleanTelegramUsername = normalizeTelegramUsername(agent.telegram_username || extra.telegram);
+  const telegramHref = cleanTelegramUsername
+    ? `https://t.me/${cleanTelegramUsername}`
+    : 'https://t.me/fattoriaminsk';
 
   const nameParts = (agent.name || '').trim().split(/\s+/);
   const surname = nameParts[0] || '';
@@ -589,17 +593,15 @@ export default function AgentProfilePage({
                   <MessageSquare className="w-4 h-4" />
                   Viber
                 </a>
-                {extra.telegram && (
-                  <a
-                    href={`https://t.me/${extra.telegram.replace('@', '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2.5 px-7 py-4 border border-neutral-900 hover:bg-neutral-900 hover:text-white text-[11px] uppercase tracking-[0.2em] font-bold transition-colors"
-                  >
-                    <Send className="w-4 h-4" />
-                    Telegram
-                  </a>
-                )}
+                <a
+                  href={telegramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 px-7 py-4 border border-neutral-900 hover:bg-neutral-900 hover:text-white text-[11px] uppercase tracking-[0.2em] font-bold transition-colors"
+                >
+                  <Send className="w-4 h-4" />
+                  Написать в Telegram
+                </a>
                 <button
                   onClick={() => setShowAddReviewModal(true)}
                   className="inline-flex items-center gap-2.5 px-7 py-4 border border-purple-700 text-purple-700 hover:bg-purple-700 hover:text-white text-[11px] uppercase tracking-[0.2em] font-bold transition-colors group"

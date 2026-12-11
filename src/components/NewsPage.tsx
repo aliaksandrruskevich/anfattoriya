@@ -95,15 +95,7 @@ const ARTICLE_PHOTOS: Record<string, string> = {
 const photoFor = (a: Article): string => a.photo || a.image || ARTICLE_PHOTOS[a.id] || HERO_PHOTO;
 
 function useFonts() {
-  useEffect(() => {
-    if (document.getElementById('hp-fonts')) return;
-    const link = document.createElement('link');
-    link.id = 'hp-fonts';
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:wght@300;400;500;600;700;800&display=swap';
-    document.head.appendChild(link);
-  }, []);
+  // Шрифты загружаются локально через @font-face в globals.css
 }
 
 const RANKING: Record<string, number> = {

@@ -42,6 +42,22 @@ function decodeHtmlEntities(text: string | null | undefined): string | undefined
 
 // ==================== AGENTS ====================
 
+let agentsTelegramColEnsured = false;
+
+export async function ensureAgentsTelegramColumn(): Promise<void> {
+  if (isDbMockMode() || agentsTelegramColEnsured) return;
+  try {
+    const { db } = await import('./db');
+    const [cols] = await db.query(`SHOW COLUMNS FROM agents LIKE 'telegram_username'`);
+    if (!Array.isArray(cols) || cols.length === 0) {
+      await db.execute(`ALTER TABLE agents ADD COLUMN telegram_username VARCHAR(255) NULL`);
+    }
+    agentsTelegramColEnsured = true;
+  } catch (err) {
+    console.warn('[ensureAgentsTelegramColumn] failed:', err);
+  }
+}
+
 export async function getAgents(): Promise<Agent[]> {
   if (isDbMockMode()) {
     const { ensureMockRealtSynced } = await import('./data-service');
@@ -56,6 +72,8 @@ export async function getAgents(): Promise<Agent[]> {
         ).length,
       }));
   }
+
+  await ensureAgentsTelegramColumn();
 
   const rows = await query(
     `SELECT a.*,
@@ -84,6 +102,8 @@ export async function getAllAgents(): Promise<Agent[]> {
     }));
   }
 
+  await ensureAgentsTelegramColumn();
+
   const rows = await query(
     `SELECT a.*,
        (SELECT COUNT(*) FROM properties p
@@ -108,6 +128,8 @@ export async function getAgentById(id: string): Promise<Agent | null> {
       ).length,
     };
   }
+
+  await ensureAgentsTelegramColumn();
 
   const row = await queryOne(
     `SELECT a.*,
@@ -461,6 +483,7 @@ function rowToAgent(row: any): Agent {
     hasLeadsAccess: Boolean(row.hasLeadsAccess),
     // ⚠️ СТРОКА password УДАЛЕНА, чтобы хэш не уходил в API и клиент
     email: row.email ?? undefined,
+    telegram_username: row.telegram_username ?? undefined,
     achievements: row.achievements ?? undefined,
     assignedManagerId: row.assignedManagerId ?? undefined,
     assignedManagerName: row.assignedManagerName ?? undefined,

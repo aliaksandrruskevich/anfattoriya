@@ -43,16 +43,6 @@ export default function ObmenNedvizhimostiPage({ activePage, navigateTo, handleA
   const [formType, setFormType] = useState('Разъезд (одну на две)');
 
   useEffect(() => {
-    if (document.getElementById('hp-fonts')) return;
-    const link = document.createElement('link');
-    link.id = 'hp-fonts';
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:wght@300;400;500;600;700&display=swap';
-    document.head.appendChild(link);
-  }, []);
-
-  useEffect(() => {
     const els = TOC_ITEMS.map((t) => document.getElementById(t.id)).filter(Boolean) as HTMLElement[];
     if (!els.length) return;
     const io = new IntersectionObserver(

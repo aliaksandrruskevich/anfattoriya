@@ -572,6 +572,7 @@ export default function AgentCabinetPage({
   const [newEmpPhotoFile, setNewEmpPhotoFile] = useState<string | null>(null);
   const [newEmpAchievements, setNewEmpAchievements] = useState('');
   const [newEmpManager, setNewEmpManager] = useState('');
+  const [newEmpTelegram, setNewEmpTelegram] = useState('');
 
   // Staff Search & Filtering states
   const [staffSearch, setStaffSearch] = useState('');
@@ -584,6 +585,7 @@ export default function AgentCabinetPage({
   const [editEmpRole, setEditEmpRole] = useState('');
   const [editEmpPhone, setEditEmpPhone] = useState('');
   const [editEmpEmail, setEditEmpEmail] = useState('');
+  const [editEmpTelegram, setEditEmpTelegram] = useState('');
   const [editEmpPassword, setEditEmpPassword] = useState('');
   const [editEmpExpYears, setEditEmpExpYears] = useState('3');
   const [editEmpExpMonths, setEditEmpExpMonths] = useState('0');
@@ -603,6 +605,7 @@ export default function AgentCabinetPage({
     setEditEmpRole(agent.role || 'Риэлтер');
     setEditEmpPhone(agent.phone || '+375 ');
     setEditEmpEmail(agent.email || '');
+    setEditEmpTelegram(agent.telegram_username || '');
     setEditEmpPassword('');
 
     // Parse experience
@@ -667,11 +670,14 @@ const handleSaveEditEmployee = async () => {
 
   const finalPhoto = editEmpPhotoFile || editEmpPhotoUrl || editingAgent.photo || "/photo/hero-team-woman.jpg";
 
+  const cleanTelegram = editEmpTelegram.trim().replace(/^https?:\/\/(?:www\.)?t\.me\//i, '').replace(/^@+/, '');
+
   const payload: any = {
     name: editEmpName.trim(),
     role: editEmpRole.trim() || 'Риэлтер',
     phone: editEmpPhone.trim(),
     email: editEmpEmail.trim(),
+    telegram_username: cleanTelegram,
     experience: experienceStr,
     specialization: editEmpSpec,
     dealsCount: Number(editEmpDeals) || 0,
@@ -703,7 +709,7 @@ const handleSaveEditEmployee = async () => {
     }
 
     const data = await res.json().catch(() => ({}));
-    const savedAgent: Agent | undefined = data?.agent;
+    const savedAgent: Agent | undefined = data?.agent || (data?.id ? data : undefined);
 
     if (loadCabinetData) {
       await loadCabinetData();
@@ -724,6 +730,7 @@ const handleSaveEditEmployee = async () => {
         role: editEmpRole.trim(),
         phone: editEmpPhone.trim(),
         email: editEmpEmail.trim(),
+        telegram_username: cleanTelegram || undefined,
         photo: finalPhoto,
         hasLeadsAccess: editEmpHasLeadsAccess,
         isAdmin: editEmpIsAdmin
@@ -1579,6 +1586,7 @@ const handleSaveEditEmployee = async () => {
                 {/* Triple Tabs Selector: Realtor, Call Center, Administrator/Manager */}
                 <div className="flex bg-stone-100 p-1.5 rounded-xl border border-stone-200/30 gap-1">
                   <button
+                    type="button"
                     onClick={() => { setLoginType('agent'); setLoginName(''); setLoginPassword(''); }}
                     className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all outline-none flex items-center justify-center gap-1.5 cursor-pointer ${ loginType === 'agent' ? 'bg-white text-neutral-900 shadow-sm border border-stone-200/20' : 'text-stone-500 hover:text-stone-900' }`}
                   >
@@ -1586,6 +1594,7 @@ const handleSaveEditEmployee = async () => {
                     Риэлтер
                   </button>
                   <button
+                    type="button"
                     onClick={() => { setLoginType('callcenter'); setLoginName('anfattoriya@gmail.com'); setLoginPassword(''); }}
                     className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all outline-none flex items-center justify-center gap-1.5 cursor-pointer ${ loginType === 'callcenter' ? 'bg-white text-neutral-900 shadow-sm border border-stone-200/20' : 'text-stone-500 hover:text-stone-900' }`}
                   >
@@ -1593,6 +1602,7 @@ const handleSaveEditEmployee = async () => {
                     Колл-центр
                   </button>
                   <button
+                    type="button"
                     onClick={() => { setLoginType('admin'); setLoginName('anfattoriya@gmail.com'); setLoginPassword(''); }}
                     className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all outline-none flex items-center justify-center gap-1.5 cursor-pointer ${ loginType === 'admin' ? 'bg-white text-neutral-900 shadow-sm border border-stone-200/20' : 'text-stone-500 hover:text-stone-900' }`}
                   >
@@ -1601,151 +1611,169 @@ const handleSaveEditEmployee = async () => {
                   </button>
                 </div>
 
-                <div className="space-y-5 font-sans text-xs">
-                  {loginType === 'agent' ? (
-                    <div className="space-y-2">
-                      <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Выберите риэлтера</label>
-                      <select
-                        value={loginName}
-                        onChange={(e) => {
-                          setLoginName(e.target.value);
-                          setLoginPassword('');
-                        }}
-                        className="w-full bg-stone-50 border border-stone-250 text-neutral-950 rounded-lg px-3 py-2.5 text-xs font-semibold focus:border-purple-500 outline-none"
-                      >
-                        <option value="">-- Выбрать из списка риэлтеров --</option>
-                        {agentsList.filter(isRealtorAgent).map(agent => (
-                          <option key={agent.id} value={agent.email || agent.name}>
-                            {agent.name} {agent.email ? `(${agent.email})` : ''}
-                          </option>
-                        ))}
-                      </select>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setLoginError(null);
+                    const trimmedName = loginName.trim();
+                    const trimmedPass = loginPassword.trim();
 
-                      <div className="pt-1">
-                        <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider mb-1">Или введите Email / ФИО риэлтера</label>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-stone-400">
-                            <UserCheck className="w-4 h-4" />
-                          </span>
-                          <input
-                            type="text"
-                            placeholder="Email или ФИО риэлтера (напр. safron4ik84@mail.ru)"
-                            value={loginName}
-                            onChange={(e) => setLoginName(e.target.value)}
-                            className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all font-semibold"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : loginType === 'callcenter' ? (
-                    <div className="space-y-3">
-                      <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-250/60 text-[11px] text-indigo-900 leading-relaxed font-medium">
-                        Доступ оператора колл-центра: База продавцов, База объектов, База покупателей, ИИ-Парсер и отправка в Telegram / Viber / WhatsApp.
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Email или логин оператора</label>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-600">
-                            <Phone className="w-4 h-4" />
-                          </span>
-                          <input
-                            type="text"
-                            placeholder="anfattoriya@gmail.com или callcenter"
-                            value={loginName}
-                            onChange={(e) => setLoginName(e.target.value)}
-                            className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:bg-white outline-none font-sans transition-all font-semibold"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-250/60 text-[11px] text-purple-950 leading-relaxed font-medium">
-                        Полный доступ: Управление сотрудниками (Кадры), Аналитика, Заявки CRM, Канбан, Базы объектов, продавцов и покупателей, Настройки Telegram и систем.
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Email или логин Администратора</label>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-purple-600/80">
-                            <Shield className="w-4 h-4" />
-                          </span>
-                          <input
-                            type="text"
-                            placeholder="anfattoriya@gmail.com или admin"
-                            value={loginName}
-                            onChange={(e) => setLoginName(e.target.value)}
-                            className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all font-semibold"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                    if (!trimmedName) {
+                      setLoginError("Пожалуйста, введите Email/логин!");
+                      return;
+                    }
+                    if (!trimmedPass) {
+                      setLoginError("Пожалуйста, введите пароль для входа!");
+                      return;
+                    }
 
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">
-                      Пароль доступа
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-stone-400">
-                        <Shield className="w-4 h-4" />
-                      </span>
-                      <input
-                        type="password"
-                        placeholder="Введите пароль..."
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all"
-                      />
+                    try {
+                      const res = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: trimmedName, password: trimmedPass }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) {
+                        setLoginError(data.error || 'Неверный email или пароль');
+                        return;
+                      }
+                      setLoggedInAgent(data.agent);
+                      if (data.agent.isAdmin) setCabinetTab('leads');
+                      else setCabinetTab('sellers');
+                    } catch (err: any) {
+                      setLoginError('Ошибка входа: ' + (err.message || 'неизвестная'));
+                    }
+                  }}
+                  className="space-y-6"
+                >
+                  <div className="space-y-5 font-sans text-xs">
+                    {loginType === 'agent' ? (
+                      <div className="space-y-2">
+                        <label className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Выберите риэлтера</label>
+                        <select
+                          value={loginName}
+                          onChange={(e) => {
+                            setLoginName(e.target.value);
+                            setLoginPassword('');
+                          }}
+                          className="w-full bg-stone-50 border border-stone-250 text-neutral-950 rounded-lg px-3 py-2.5 text-xs font-semibold focus:border-purple-500 outline-none"
+                        >
+                          <option value="">-- Выбрать из списка риэлтеров --</option>
+                          {agentsList.filter(isRealtorAgent).map(agent => (
+                            <option key={agent.id} value={agent.email || agent.name}>
+                              {agent.name} {agent.email ? `(${agent.email})` : ''}
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="pt-1">
+                          <label htmlFor="email" className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider mb-1">Или введите Email / ФИО риэлтера</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-stone-400">
+                              <UserCheck className="w-4 h-4" />
+                            </span>
+                            <input
+                              id="email"
+                              name="email"
+                              type="text"
+                              autoComplete="username"
+                              placeholder="Email или ФИО риэлтера (напр. safron4ik84@mail.ru)"
+                              value={loginName}
+                              onChange={(e) => setLoginName(e.target.value)}
+                              className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all font-semibold"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : loginType === 'callcenter' ? (
+                      <div className="space-y-3">
+                        <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-250/60 text-[11px] text-indigo-900 leading-relaxed font-medium">
+                          Доступ оператора колл-центра: База продавцов, База объектов, База покупателей, ИИ-Парсер и отправка в Telegram / Viber / WhatsApp.
+                        </div>
+                        <div className="space-y-1.5">
+                          <label htmlFor="email" className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Email или логин оператора</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-600">
+                              <Phone className="w-4 h-4" />
+                            </span>
+                            <input
+                              id="email"
+                              name="email"
+                              type="text"
+                              autoComplete="username"
+                              placeholder="anfattoriya@gmail.com или callcenter"
+                              value={loginName}
+                              onChange={(e) => setLoginName(e.target.value)}
+                              className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:bg-white outline-none font-sans transition-all font-semibold"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-250/60 text-[11px] text-purple-950 leading-relaxed font-medium">
+                          Полный доступ: Управление сотрудниками (Кадры), Аналитика, Заявки CRM, Канбан, Базы объектов, продавцов и покупателей, Настройки Telegram и систем.
+                        </div>
+                        <div className="space-y-1.5">
+                          <label htmlFor="email" className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">Email или логин Администратора</label>
+                          <div className="relative">
+                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-purple-600/80">
+                              <Shield className="w-4 h-4" />
+                            </span>
+                            <input
+                              id="email"
+                              name="email"
+                              type="text"
+                              autoComplete="username"
+                              placeholder="anfattoriya@gmail.com или admin"
+                              value={loginName}
+                              onChange={(e) => setLoginName(e.target.value)}
+                              className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all font-semibold"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="password" className="block text-[10px] uppercase font-black text-neutral-600 tracking-wider">
+                        Пароль доступа
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-stone-400">
+                          <Shield className="w-4 h-4" />
+                        </span>
+                        <input
+                          id="password"
+                          name="password"
+                          type="password"
+                          autoComplete="current-password"
+                          placeholder="Введите пароль..."
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          className="w-full bg-stone-50/50 border border-stone-250 text-neutral-950 rounded-lg pl-10 pr-4 py-3 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 focus:bg-white outline-none font-sans transition-all"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
+
+                  <div className="pt-6 border-t border-stone-100 space-y-3">
+                    {loginError && (
+                      <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                        {loginError}
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      className="w-full py-4 bg-neutral-900 hover:bg-purple-500 hover:text-neutral-950 text-white uppercase text-xs font-black tracking-widest rounded-xl transition-all cursor-pointer outline-none shadow-md hover:shadow-lg active:scale-[0.98]"
+                    >
+                      {loginType === 'admin' ? "Войти как Администратор / Менеджер" : loginType === 'callcenter' ? "Войти как Колл-центр" : "Войти в кабинет риэлтера"}
+                    </button>
+                  </div>
+                </form>
               </div>
-
-              <div className="pt-6 border-t border-stone-100 space-y-3">
-                {loginError && (
-                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-                    {loginError}
-                  </div>
-                )}
-  <button
-    onClick={async () => {
-      setLoginError(null);
-      const trimmedName = loginName.trim();
-      const trimmedPass = loginPassword.trim();
-
-      if (!trimmedName) {
-        setLoginError("Пожалуйста, введите Email/логин!");
-        return;
-      }
-      if (!trimmedPass) {
-        setLoginError("Пожалуйста, введите пароль для входа!");
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: trimmedName, password: trimmedPass }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setLoginError(data.error || 'Неверный email или пароль');
-          return;
-        }
-        setLoggedInAgent(data.agent);
-        if (data.agent.isAdmin) setCabinetTab('leads');
-        else setCabinetTab('sellers');
-      } catch (e: any) {
-        setLoginError('Ошибка входа: ' + (e.message || 'неизвестная'));
-      }
-    }}
-    className="w-full py-4 bg-neutral-900 hover:bg-purple-500 hover:text-neutral-950 text-white uppercase text-xs font-black tracking-widest rounded-xl transition-all cursor-pointer outline-none shadow-md hover:shadow-lg active:scale-[0.98]"
-  >
-    {loginType === 'admin' ? "Войти как Администратор / Менеджер" : loginType === 'callcenter' ? "Войти как Колл-центр" : "Войти в кабинет риэлтера"}
-  </button>
-</div>
-</div>
+            </div>
 
 {/* Card 2: Corporate Regulation / Restrictions */}
 <div className="lg:col-span-5 bg-gradient-to-br from-neutral-900 to-stone-950 text-white rounded-2xl p-6 md:p-10 space-y-6 border border-neutral-800 shadow-2xl flex flex-col justify-between relative overflow-hidden">
@@ -4494,6 +4522,19 @@ const handleSaveEditEmployee = async () => {
                                   />
                                 </div>
                               </div>
+
+                              <div className="pt-2">
+                                <label className="block text-[10px] text-neutral-600 uppercase font-black mb-1.5">
+                                  Telegram username (ник без @)
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="Напр. lapushinsky_rielt (или @username)"
+                                  value={newEmpTelegram}
+                                  onChange={(e) => setNewEmpTelegram(e.target.value)}
+                                  className="w-full bg-white border border-stone-300 text-neutral-850 rounded-lg px-3 py-2.5 text-xs focus:ring-2 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-semibold font-sans"
+                                />
+                              </div>
                             </div>
 
                             {/* Achievements & Description (Textarea) */}
@@ -4673,6 +4714,8 @@ const handleSaveEditEmployee = async () => {
                                 (a: Agent) => a.email && a.email.toLowerCase() === targetEmail
                               );
 
+                              const cleanNewTg = newEmpTelegram.trim().replace(/^https?:\/\/(?:www\.)?t\.me\//i, '').replace(/^@+/, '') || undefined;
+
                               let updatedList;
                               if (existingIndex !== -1) {
                                 updatedList = [...agentsList];
@@ -4682,6 +4725,7 @@ const handleSaveEditEmployee = async () => {
                                   role: newEmpRole.trim(),
                                   experience: experienceStr,
                                   phone: newEmpPhone.trim(),
+                                  telegram_username: cleanNewTg ?? updatedList[existingIndex].telegram_username,
                                   specialization: newEmpSpec,
                                   dealsCount: Number(newEmpDeals) || updatedList[existingIndex].dealsCount,
                                   password: newEmpPassword.trim(),
@@ -4701,6 +4745,7 @@ const handleSaveEditEmployee = async () => {
                                   experience: experienceStr,
                                   rating: 5.0,
                                   phone: newEmpPhone.trim(),
+                                  telegram_username: cleanNewTg,
                                   specialization: newEmpSpec,
                                   dealsCount: Number(newEmpDeals) || 0,
                                   isApproved: true,
@@ -4725,6 +4770,7 @@ const handleSaveEditEmployee = async () => {
                               setNewEmpExpYears('3');
                               setNewEmpExpMonths('6');
                               setNewEmpPhone('');
+                              setNewEmpTelegram('');
                               setNewEmpDeals(12);
                               setNewEmpEmail('');
                               setNewEmpPassword('');
@@ -6782,6 +6828,19 @@ const handleSaveEditEmployee = async () => {
                             onChange={(e) => setEditEmpPhone(e.target.value)}
                             className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
                             placeholder="+375 (29) 123-45-67"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] text-neutral-600 uppercase font-black mb-1">
+                            Telegram username (ник без @, для кнопки на странице риэлтера)
+                          </label>
+                          <input
+                            type="text"
+                            value={editEmpTelegram}
+                            onChange={(e) => setEditEmpTelegram(e.target.value)}
+                            className="w-full bg-white border border-stone-300 text-neutral-900 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
+                            placeholder="Напр. lapushinsky_rielt (если пусто — ссылка на общий Telegram агентства)"
                           />
                         </div>
                       </div>
