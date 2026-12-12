@@ -48,6 +48,7 @@ const AgentCabinetPage = dynamic(
 
 import { INITIAL_CRM_BUYERS } from '@/data/buyers';
 import { resolveArticleFromSlug, PATH_ALIASES, getAgentUrl } from '@/lib/routes';
+import { isPublicProperty } from '@/lib/sanitize';
 import {
   parseLandingType,
   filterProperties,
@@ -78,14 +79,7 @@ export default function DynamicPage({ initialArticle }: { initialArticle?: any }
   // Исключаем: неопубликованные, закрытую базу, архив.
   // ============================================================
   const publicProperties = useMemo(
-    () =>
-      properties.filter(
-        (p) =>
-          p.isPublished !== false &&
-          !p.isClosedBase &&
-          p.status !== 'archived' &&
-          p.status !== 'archive'
-      ),
+    () => properties.filter(isPublicProperty),
     [properties]
   );
 

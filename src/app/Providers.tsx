@@ -119,7 +119,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         fetch('/api/agents'),
         fetch('/api/articles'),
         fetch('/api/reviews', { cache: 'no-store' }),
-        fetch('/api/properties'),
+        fetch('/api/properties?status=active'),
       ]);
 
       if (agentsRes.status === 'fulfilled' && agentsRes.value.ok) {

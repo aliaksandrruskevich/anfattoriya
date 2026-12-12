@@ -5,6 +5,7 @@ import HomePage from '@/components/HomePage';
 import { useApp } from './Providers';
 import { useRouter } from 'next/navigation';
 import { getAgentUrl } from '@/lib/routes';
+import { isPublicProperty } from '@/lib/sanitize';
 
 export default function Home() {
   const { agents, properties, reviews, articles, addLead, favorites, toggleFavorite } = useApp();
@@ -19,14 +20,8 @@ export default function Home() {
     router.push(path.startsWith('/') ? path : `/${path}`);
   };
 
-  // Публичные объекты: только опубликованные, не закрытые, не архивные
-  const publicProperties = properties.filter(
-    (p) =>
-      p.isPublished !== false &&
-      !p.isClosedBase &&
-      p.status !== 'archived' &&
-      p.status !== 'archive'
-  );
+  // Публичные объекты: только активные, опубликованные, не закрытые
+  const publicProperties = properties.filter(isPublicProperty);
 
   return (
     <HomePage

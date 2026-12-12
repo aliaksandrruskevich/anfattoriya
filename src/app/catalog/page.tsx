@@ -4,19 +4,14 @@ import CatalogPage from '@/components/CatalogPage';
 import { useApp } from '../Providers';
 import { useRouter } from 'next/navigation';
 import { getAgentUrl } from '@/lib/routes';
+import { isPublicProperty } from '@/lib/sanitize';
 
 export default function Catalog() {
   const { agents, properties, addLead, favorites, toggleFavorite } = useApp();
   const router = useRouter();
 
-  // Показываем только активные объекты: опубликованные, не закрытые, не архивные.
-  const publicProperties = properties.filter(
-    (p) =>
-      p.isPublished !== false &&
-      !p.isClosedBase &&
-      p.status !== 'archived' &&
-      p.status !== 'archive'
-  );
+  // Показываем только активные публичные объекты: status=active, опубликованы, не закрытая база.
+  const publicProperties = properties.filter(isPublicProperty);
 
   return (
     <CatalogPage

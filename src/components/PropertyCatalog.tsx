@@ -7,6 +7,7 @@ import { Property, Agent } from '../types';
 import { AgentBrandAvatar } from './AgentBrandAvatar';
 import { WatermarkedImage } from './WatermarkedImage';
 import { extractNameTokens, isRealtorAgent, isSamePersonName, normalizePersonName } from '@/lib/agentUtils';
+import { isPublicProperty } from '@/lib/sanitize';
 
 const PropertyMap = dynamic(() => import('./PropertyMap'), {
   ssr: false,
@@ -128,7 +129,10 @@ export default function PropertyCatalog({
     return unsubscribe;
   }, []);
 
-  const actualProperties = properties || [];
+  const actualProperties = useMemo(
+    () => (properties || []).filter(isPublicProperty),
+    [properties]
+  );
   const actualAgents = Array.isArray(agents) ? agents : [];
 
   // Сброс пагинации при смене фильтров

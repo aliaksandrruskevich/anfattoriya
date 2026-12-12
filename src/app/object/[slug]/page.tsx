@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPropertyBySlug } from '@/lib/data-service';
+import { isPublicProperty } from '@/lib/sanitize';
 import ObjectPageClient from './ObjectPageClient';
 
 // Всегда проверяем актуальный статус объекта в БД (чтобы архивные сразу отдавали 404)
@@ -118,10 +119,16 @@ export async function generateMetadata({
   try {
     const property = await getPropertyBySlug(slug);
 
-    if (!property) {
+    if (
+      !property ||
+      property.status === 'archived' ||
+      Number(property.isPublished) === 0 ||
+      !isPublicProperty(property)
+    ) {
       return {
         title: 'Объект не найден',
         description: 'Возможно, объект был снят с продажи.',
+        robots: { index: false, follow: false },
       };
     }
 
@@ -216,7 +223,12 @@ export default async function ObjectPage({
     console.error('[ObjectPage] Error:', e);
   }
 
-  if (!property) {
+  if (
+    !property ||
+    property.status === 'archived' ||
+    Number(property.isPublished) === 0 ||
+    !isPublicProperty(property)
+  ) {
     notFound();
   }
 

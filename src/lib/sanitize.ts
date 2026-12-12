@@ -206,7 +206,7 @@ export function sanitizePropertyForPublic(prop: Property): Property {
  */
 export function isPublicProperty(prop: Property): boolean {
   if (prop.status && prop.status !== 'active') return false;
-  if (prop.isPublished === false) return false;
+  if (prop.isPublished === false || Number(prop.isPublished) === 0) return false;
   if (prop.isClosedBase || prop.internalOnly || prop.crmOnly) return false;
   return true;
 }

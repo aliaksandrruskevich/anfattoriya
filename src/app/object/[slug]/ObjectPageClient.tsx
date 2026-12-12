@@ -13,6 +13,7 @@ import {
 import { resolveAgentForProperty } from '@/components/PropertyCatalog';
 import { AgentBrandAvatar } from '@/components/AgentBrandAvatar';
 import { scrollToTopAfterSubmit } from '@/lib/scrollUtils';
+import { isPublicProperty } from '@/lib/sanitize';
 
 const typeLabels: Record<string, string> = {
   apartment: 'Квартира',
@@ -131,9 +132,12 @@ export default function ObjectPageClient({ slug: propsSlug }: ObjectPageClientPr
   const property = useMemo(() => {
     if (!slug) return null;
     return properties.find(p =>
-      p.slug === slug ||
-      p.id === slug ||
-      p.id.toLowerCase() === slug.toLowerCase()
+      isPublicProperty(p) &&
+      (
+        p.slug === slug ||
+        p.id === slug ||
+        p.id.toLowerCase() === slug.toLowerCase()
+      )
     ) || null;
   }, [slug, properties]);
 

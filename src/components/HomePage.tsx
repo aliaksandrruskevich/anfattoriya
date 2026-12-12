@@ -11,6 +11,7 @@ import {
   Send, MessageCircle, X,
 } from 'lucide-react';
 import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
+import { isPublicProperty } from '../lib/sanitize';
 
 const heroBgImage = '/photo/999.jpg';
 
@@ -159,8 +160,8 @@ export default function HomePage({
   onViewProfile, onSelectArticle
 }: HomePageProps) {
 
-  const realProperties = propertiesList.filter(p =>
-    Boolean(p.id) && p.isPublished !== false && !p.isClosedBase && !p.internalOnly && !p.crmOnly
+  const realProperties = propertiesList.filter(
+    (p) => Boolean(p.id) && isPublicProperty(p)
   );
 
   const filteredProperties = realProperties.filter((p) => {

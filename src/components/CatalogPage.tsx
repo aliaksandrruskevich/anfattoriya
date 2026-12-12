@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import FAQAccordion from './FAQAccordion';
 import { scrollToTopAfterSubmit } from '../lib/scrollUtils';
+import { isPublicProperty } from '../lib/sanitize';
 
 interface CatalogPageProps {
   activePage: PageId;
@@ -86,8 +87,13 @@ export default function CatalogPage({
 }: CatalogPageProps) {
   useFonts();
 
+  const activeProperties = React.useMemo(
+    () => (properties || []).filter(isPublicProperty),
+    [properties]
+  );
+
   // ✅ Безопасное получение длины
-  const totalListings = properties?.length || 0;
+  const totalListings = activeProperties.length;
 
   const vettingSteps = [
     { icon: <ScanSearch className="w-4 h-4" />, title: 'Заявка собственника', desc: 'Объект поступает от собственника напрямую.' },
@@ -194,7 +200,7 @@ export default function CatalogPage({
           toggleFavorite={toggleFavorite}
           comparisonIds={comparisonIds}
           toggleComparison={toggleComparison}
-          properties={properties}
+          properties={activeProperties}
           onAddLead={handleAddLead}
           currency="BYN"
           selectedProperty={selectedProperty}

@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { getAgents, getArticles, getProperties } from '@/lib/repository';
 import { getPropertySlug, getAgentSlug, getArticleSlug } from '@/lib/routes';
 import { makeLandingSlug } from '@/lib/seoLandings';
+import { isPublicProperty } from '@/lib/sanitize';
 import { Property } from '@/types';
 
 // Пересобирать sitemap каждый час (3600 секунд)
@@ -58,15 +59,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Не удалось загрузить объекты:', e);
   }
 
-  properties.forEach((p) => {
-    if (p.isPublished !== false && !p.isClosedBase) {
-      sitemapEntries.push({
-        url: `${baseUrl}/object/${getPropertySlug(p)}`,
-        lastModified: today,
-        changeFrequency: 'weekly',
-        priority: 0.7,
-      });
-    }
+  const publicProperties = properties.filter(isPublicProperty);
+
+  publicProperties.forEach((p) => {
+    sitemapEntries.push({
+      url: `${baseUrl}/object/${getPropertySlug(p)}`,
+      lastModified: today,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    });
   });
 
   // ============================================================
@@ -111,7 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const streets = new Set<string>();
     const districts = new Set<string>();
 
-    properties.forEach((p) => {
+    publicProperties.forEach((p) => {
       if (p.metro && p.metro.trim()) metros.add(p.metro.trim());
       if (p.street && p.street.trim()) streets.add(p.street.trim());
       if (p.district && p.district.trim()) districts.add(p.district.trim());

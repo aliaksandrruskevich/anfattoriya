@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || undefined;
-    const status = searchParams.get('status') || undefined;
+    const status = searchParams.get('status') || 'active';
     const agentId = searchParams.get('agentId') || undefined;
     const limitParam = searchParams.get('limit');
     const limit = limitParam ? parseInt(limitParam, 10) : undefined;
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const session = await getSessionAgent();
     const properties = await getProperties({
       type,
-      status: session ? status : 'active',
+      status: session ? (status === 'all' ? undefined : status) : 'active',
       agentId,
       limit: session ? limit : undefined,
     });
